@@ -1,0 +1,65 @@
+package restapi
+
+import (
+	"os"
+
+	ginlogger "github.com/gin-contrib/logger"
+	"github.com/gin-gonic/gin"
+	"github.com/rojakkurniawan/concertic-product-service/internal/controller/restapi/middleware"
+	v1 "github.com/rojakkurniawan/concertic-product-service/internal/controller/restapi/v1"
+	"github.com/rojakkurniawan/concertic-product-service/internal/repo"
+	"github.com/rojakkurniawan/concertic-product-service/internal/usecase"
+	"github.com/rojakkurniawan/concertic-product-service/pkg/jwt"
+	"github.com/rojakkurniawan/concertic-product-service/pkg/logger"
+	"github.com/rojakkurniawan/concertic-product-service/pkg/metrics"
+	"github.com/rs/zerolog"
+)
+
+// NewRouter configures middleware, operational endpoints, and API routes.
+// Swagger specification metadata:
+//
+//	@title							Concertic Product Service API
+//	@version						1.0
+//	@description					REST API for concert product catalog management.
+//	@servers.url					http://localhost:8081/v1
+//	@servers.description			Local development server
+func NewRouter(app *gin.Engine, p usecase.Product, healthCheckers []HealthChecker, jwtManager *jwt.Manager, sessionRepo repo.SessionRepo, m *metrics.Metrics, swaggerEnabled bool, l logger.Interface) {
+	app.Use(middleware.RequestID())
+
+	app.Use(ginlogger.SetLogger(
+		ginlogger.WithUTC(true),
+		ginlogger.WithWriter(os.Stdout),
+		ginlogger.WithSkipPath([]string{"/healthz", "/readyz", "/metrics"}),
+		ginlogger.WithMessage("HTTP request"),
+		ginlogger.WithContext(func(ctx *gin.Context, event *zerolog.Event) *zerolog.Event {
+			return event.Str("request_id", middleware.GetRequestID(ctx))
+		}),
+		ginlogger.WithLogger(func(_ *gin.Context, l zerolog.Logger) zerolog.Logger {
+			return l.Output(os.Stdout)
+		}),
+	))
+
+	if m != nil {
+		app.GET("/metrics", gin.WrapH(m.Handler()))
+		app.Use(middleware.Metrics(m))
+	}
+
+	app.Use(middleware.Recovery(l))
+
+	app.HandleMethodNotAllowed = true
+	app.NoRoute(routeNotFound)
+	app.NoMethod(methodNotAllowed)
+
+	app.GET("/healthz", liveness)
+	app.GET("/readyz", readiness(healthCheckers...))
+
+	if swaggerEnabled {
+		app.StaticFile("/openapi.json", "./docs/swagger.json")
+		app.StaticFile("/openapi.yaml", "./docs/swagger.yaml")
+	}
+
+	apiV1Group := app.Group("/v1")
+	{
+		v1.NewRoutes(apiV1Group, p, jwtManager, sessionRepo, l)
+	}
+}

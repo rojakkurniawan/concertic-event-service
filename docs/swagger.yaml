@@ -1,0 +1,174 @@
+components:
+  schemas:
+    v1.CreateProduct:
+      properties:
+        description:
+          maxLength: 5000
+          type: string
+        starts_at:
+          type: string
+        title:
+          maxLength: 200
+          minLength: 2
+          type: string
+        venue:
+          maxLength: 200
+          minLength: 2
+          type: string
+      required:
+      - starts_at
+      - title
+      - venue
+      type: object
+    v1.Error:
+      properties:
+        error:
+          $ref: '#/components/schemas/v1.ErrorContent'
+      type: object
+    v1.ErrorContent:
+      properties:
+        code:
+          type: string
+        details:
+          items:
+            $ref: '#/components/schemas/v1.ErrorDetail'
+          type: array
+          uniqueItems: false
+        message:
+          type: string
+      type: object
+    v1.ErrorDetail:
+      properties:
+        field:
+          type: string
+        message:
+          type: string
+      type: object
+    v1.Product:
+      properties:
+        created_at:
+          type: string
+        description:
+          type: string
+        id:
+          type: string
+        organizer_id:
+          type: string
+        starts_at:
+          type: string
+        status:
+          type: string
+        title:
+          type: string
+        updated_at:
+          type: string
+        venue:
+          type: string
+      type: object
+    v1.ProductResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/v1.Product'
+      type: object
+externalDocs:
+  description: ""
+  url: ""
+info:
+  description: REST API for concert product catalog management.
+  title: Concertic Product Service API
+  version: "1.0"
+openapi: 3.1.0
+paths:
+  /organizer/products:
+    post:
+      description: Add a concert product owned by the authenticated organizer
+      operationId: add-product
+      requestBody:
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - type: object
+              - $ref: '#/components/schemas/v1.CreateProduct'
+                description: Product fields
+                summary: request
+        description: Product fields
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.ProductResponse'
+          description: Created
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Forbidden
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Internal Server Error
+      security:
+      - BearerAuth: []
+      summary: Add product
+      tags:
+      - Organizer
+  /products/{productID}:
+    get:
+      description: Get a concert product from the public catalog
+      operationId: get-product
+      parameters:
+      - description: Product ID
+        in: path
+        name: productID
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.ProductResponse'
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Bad Request
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Internal Server Error
+      summary: Get product by ID
+      tags:
+      - Product
+servers:
+- description: Local development server
+  url: http://localhost:8081/v1

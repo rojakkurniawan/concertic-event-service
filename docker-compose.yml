@@ -1,0 +1,75 @@
+services:
+  db:
+    image: postgres:18.4-alpine
+    container_name: concertic-product-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: concertic_product
+      POSTGRES_USER: concertic
+      POSTGRES_PASSWORD: concertic
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: migration
+    container_name: concertic-product-migrate
+    restart: "no"
+    environment:
+      GOOSE_DRIVER: postgres
+      GOOSE_DBSTRING: postgres://concertic:concertic@db:5432/concertic_product?sslmode=disable
+      GOOSE_MIGRATION_DIR: /app/migrations
+    command:
+      - up
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: app
+    image: concertic-product-service:local
+    container_name: concertic-product-service
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      PG_URL: postgres://concertic:concertic@db:5432/concertic_product?sslmode=disable
+      PG_TIMEZONE: UTC
+      REDIS_AUTH_URL: redis://host.docker.internal:6379/0
+    ports:
+      - "8081:8081"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - wget
+        - -q
+        - -O
+        - /dev/null
+        - http://127.0.0.1:8081/readyz
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+volumes:
+  postgres_data:
