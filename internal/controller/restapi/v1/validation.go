@@ -9,7 +9,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
-	"github.com/rojakkurniawan/concertic-product-service/internal/controller/restapi/v1/response"
+	"github.com/rojakkurniawan/concertic-event-service/internal/controller/restapi/v1/response"
 )
 
 func validationErrorResponse(ctx *gin.Context, body any, err error) {
@@ -67,6 +67,9 @@ func validationMessage(field string, validationError validator.FieldError) strin
 
 	case "max":
 		return fmt.Sprintf("%s must contain at most %s characters", field, validationError.Param())
+
+	case "url":
+		return fmt.Sprintf("%s must be a valid URL", field)
 
 	case "oneof":
 		return fmt.Sprintf("%s must be one of: %s", field, strings.ReplaceAll(validationError.Param(), " ", ", "))

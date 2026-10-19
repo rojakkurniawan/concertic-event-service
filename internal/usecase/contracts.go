@@ -3,15 +3,23 @@ package usecase
 
 import (
 	"context"
-	"time"
 
-	"github.com/rojakkurniawan/concertic-product-service/internal/entity"
+	"github.com/rojakkurniawan/concertic-event-service/internal/entity"
 )
 
 type (
-	// Product defines business operations for product retrieval.
-	Product interface {
-		Create(ctx context.Context, organizerID, title, description, venue string, startsAt time.Time) (entity.Product, error)
-		GetByID(ctx context.Context, productID string) (entity.Product, error)
+	// Event defines business operations for concert events.
+	Event interface {
+		Create(ctx context.Context, organizerID string, input entity.EventCreate) (entity.Event, error)
+		GetPublicByID(ctx context.Context, eventID string) (entity.Event, error)
+		ListPublic(ctx context.Context, query entity.EventListQuery) (entity.EventList, error)
+		GetOwned(ctx context.Context, organizerID, eventID string) (entity.Event, error)
+		ListOwned(ctx context.Context, organizerID string, query entity.EventListQuery) (entity.EventList, error)
+		Update(ctx context.Context, organizerID, eventID string, update entity.EventUpdate) (entity.Event, error)
+		Publish(ctx context.Context, organizerID, eventID string) (entity.Event, error)
+		Unpublish(ctx context.Context, organizerID, eventID string) (entity.Event, error)
+		Cancel(ctx context.Context, organizerID, eventID string) (entity.Event, error)
+		Complete(ctx context.Context, organizerID, eventID string) (entity.Event, error)
+		Delete(ctx context.Context, organizerID, eventID string) error
 	}
 )

@@ -3,8 +3,8 @@ package main
 import (
 	"log"
 
-	"github.com/rojakkurniawan/concertic-product-service/config"
-	"github.com/rojakkurniawan/concertic-product-service/internal/app"
+	"github.com/rojakkurniawan/concertic-event-service/config"
+	"github.com/rojakkurniawan/concertic-event-service/internal/app"
 )
 
 func main() {

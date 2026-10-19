@@ -6,23 +6,23 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/rojakkurniawan/concertic-product-service/config"
-	"github.com/rojakkurniawan/concertic-product-service/internal/controller/restapi"
-	"github.com/rojakkurniawan/concertic-product-service/internal/repo"
-	cacheSessionRepo "github.com/rojakkurniawan/concertic-product-service/internal/repo/cache/session"
-	persistProductRepo "github.com/rojakkurniawan/concertic-product-service/internal/repo/persistent/product"
-	"github.com/rojakkurniawan/concertic-product-service/internal/usecase"
-	"github.com/rojakkurniawan/concertic-product-service/internal/usecase/product"
-	"github.com/rojakkurniawan/concertic-product-service/pkg/httpserver"
-	"github.com/rojakkurniawan/concertic-product-service/pkg/jwt"
-	"github.com/rojakkurniawan/concertic-product-service/pkg/logger"
-	"github.com/rojakkurniawan/concertic-product-service/pkg/metrics"
-	"github.com/rojakkurniawan/concertic-product-service/pkg/postgres"
-	"github.com/rojakkurniawan/concertic-product-service/pkg/redis"
+	"github.com/rojakkurniawan/concertic-event-service/config"
+	"github.com/rojakkurniawan/concertic-event-service/internal/controller/restapi"
+	"github.com/rojakkurniawan/concertic-event-service/internal/repo"
+	cacheSessionRepo "github.com/rojakkurniawan/concertic-event-service/internal/repo/cache/session"
+	persistEventRepo "github.com/rojakkurniawan/concertic-event-service/internal/repo/persistent/event"
+	"github.com/rojakkurniawan/concertic-event-service/internal/usecase"
+	"github.com/rojakkurniawan/concertic-event-service/internal/usecase/event"
+	"github.com/rojakkurniawan/concertic-event-service/pkg/httpserver"
+	"github.com/rojakkurniawan/concertic-event-service/pkg/jwt"
+	"github.com/rojakkurniawan/concertic-event-service/pkg/logger"
+	"github.com/rojakkurniawan/concertic-event-service/pkg/metrics"
+	"github.com/rojakkurniawan/concertic-event-service/pkg/postgres"
+	"github.com/rojakkurniawan/concertic-event-service/pkg/redis"
 )
 
 type useCases struct {
-	product usecase.Product
+	event usecase.Event
 }
 
 type servers struct {
@@ -38,10 +38,10 @@ func initMetrics(cfg *config.Config) *metrics.Metrics {
 }
 
 func initUseCases(pg *postgres.Postgres) useCases {
-	productRepo := persistProductRepo.New(pg)
+	eventRepo := persistEventRepo.New(pg)
 
 	return useCases{
-		product: product.New(productRepo),
+		event: event.New(eventRepo),
 	}
 }
 
@@ -49,7 +49,7 @@ func initServers(cfg *config.Config, pg *postgres.Postgres, redisClient *redis.R
 	httpServer := httpserver.New(l, httpserver.Port(cfg.HTTP.Port))
 	healthCheckers := []restapi.HealthChecker{pg, redisClient}
 
-	restapi.NewRouter(httpServer.App, uc.product, healthCheckers, jwtManager, sessionRepo, m, cfg.Swagger.Enabled, l)
+	restapi.NewRouter(httpServer.App, uc.event, healthCheckers, jwtManager, sessionRepo, m, cfg.Swagger.Enabled, l)
 
 	return servers{http: httpServer}
 }

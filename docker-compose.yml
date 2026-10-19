@@ -1,10 +1,10 @@
 services:
   db:
     image: postgres:18.4-alpine
-    container_name: concertic-product-postgres
+    container_name: concertic-event-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_DB: concertic_product
+      POSTGRES_DB: concertic_event
       POSTGRES_USER: concertic
       POSTGRES_PASSWORD: concertic
     ports:
@@ -25,11 +25,11 @@ services:
       context: .
       dockerfile: Dockerfile
       target: migration
-    container_name: concertic-product-migrate
+    container_name: concertic-event-migrate
     restart: "no"
     environment:
       GOOSE_DRIVER: postgres
-      GOOSE_DBSTRING: postgres://concertic:concertic@db:5432/concertic_product?sslmode=disable
+      GOOSE_DBSTRING: postgres://concertic:concertic@db:5432/concertic_event?sslmode=disable
       GOOSE_MIGRATION_DIR: /app/migrations
     command:
       - up
@@ -42,13 +42,14 @@ services:
       context: .
       dockerfile: Dockerfile
       target: app
-    image: concertic-product-service:local
-    container_name: concertic-product-service
+    image: concertic-event-service:local
+    container_name: concertic-event-service
     restart: unless-stopped
     env_file:
       - .env
     environment:
-      PG_URL: postgres://concertic:concertic@db:5432/concertic_product?sslmode=disable
+      HTTP_PORT: "8081"
+      PG_URL: postgres://concertic:concertic@db:5432/concertic_event?sslmode=disable
       PG_TIMEZONE: UTC
       REDIS_AUTH_URL: redis://host.docker.internal:6379/0
     ports:

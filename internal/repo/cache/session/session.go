@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/rojakkurniawan/concertic-product-service/internal/repo"
-	"github.com/rojakkurniawan/concertic-product-service/pkg/redis"
+	"github.com/rojakkurniawan/concertic-event-service/internal/repo"
+	"github.com/rojakkurniawan/concertic-event-service/pkg/redis"
 )
 
 const _keyPrefix = "auth:blacklist:session:"

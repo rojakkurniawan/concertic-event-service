@@ -9,7 +9,7 @@ const (
 	CodeAuthorizationRequired      = "AUTHORIZATION_REQUIRED"
 	CodeInvalidAuthorizationHeader = "INVALID_AUTHORIZATION_HEADER"
 	CodeInvalidToken               = "INVALID_TOKEN"
-	CodeProductNotFound            = "PRODUCT_NOT_FOUND"
+	CodeEventNotFound              = "EVENT_NOT_FOUND"
 	CodeInternalError              = "INTERNAL_ERROR"
 	CodeRouteNotFound              = "ROUTE_NOT_FOUND"
 	CodeMethodNotAllowed           = "METHOD_NOT_ALLOWED"

@@ -5,25 +5,26 @@ import (
 
 	ginlogger "github.com/gin-contrib/logger"
 	"github.com/gin-gonic/gin"
-	"github.com/rojakkurniawan/concertic-product-service/internal/controller/restapi/middleware"
-	v1 "github.com/rojakkurniawan/concertic-product-service/internal/controller/restapi/v1"
-	"github.com/rojakkurniawan/concertic-product-service/internal/repo"
-	"github.com/rojakkurniawan/concertic-product-service/internal/usecase"
-	"github.com/rojakkurniawan/concertic-product-service/pkg/jwt"
-	"github.com/rojakkurniawan/concertic-product-service/pkg/logger"
-	"github.com/rojakkurniawan/concertic-product-service/pkg/metrics"
+	"github.com/rojakkurniawan/concertic-event-service/internal/controller/restapi/middleware"
+	v1 "github.com/rojakkurniawan/concertic-event-service/internal/controller/restapi/v1"
+	"github.com/rojakkurniawan/concertic-event-service/internal/repo"
+	"github.com/rojakkurniawan/concertic-event-service/internal/usecase"
+	"github.com/rojakkurniawan/concertic-event-service/pkg/jwt"
+	"github.com/rojakkurniawan/concertic-event-service/pkg/logger"
+	"github.com/rojakkurniawan/concertic-event-service/pkg/metrics"
 	"github.com/rs/zerolog"
 )
 
 // NewRouter configures middleware, operational endpoints, and API routes.
 // Swagger specification metadata:
 //
-//	@title							Concertic Product Service API
+//	@title							Concertic Event Service API
 //	@version						1.0
-//	@description					REST API for concert product catalog management.
+//	@description					REST API for concert event catalog management.
 //	@servers.url					http://localhost:8081/v1
 //	@servers.description			Local development server
-func NewRouter(app *gin.Engine, p usecase.Product, healthCheckers []HealthChecker, jwtManager *jwt.Manager, sessionRepo repo.SessionRepo, m *metrics.Metrics, swaggerEnabled bool, l logger.Interface) {
+//	@securityDefinitions.bearerauth	BearerAuth
+func NewRouter(app *gin.Engine, event usecase.Event, healthCheckers []HealthChecker, jwtManager *jwt.Manager, sessionRepo repo.SessionRepo, m *metrics.Metrics, swaggerEnabled bool, l logger.Interface) {
 	app.Use(middleware.RequestID())
 
 	app.Use(ginlogger.SetLogger(
@@ -60,6 +61,6 @@ func NewRouter(app *gin.Engine, p usecase.Product, healthCheckers []HealthChecke
 
 	apiV1Group := app.Group("/v1")
 	{
-		v1.NewRoutes(apiV1Group, p, jwtManager, sessionRepo, l)
+		v1.NewRoutes(apiV1Group, event, jwtManager, sessionRepo, l)
 	}
 }

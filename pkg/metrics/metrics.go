@@ -10,7 +10,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
-const namespace = "concertic_product_service"
+const namespace = "concertic_event_service"
 
 // Metrics contains the Prometheus registry and application metrics.
 type Metrics struct {

@@ -6,8 +6,8 @@ var (
 	// ErrInvalidRequest indicates that the request does not contain a usable change.
 	ErrInvalidRequest = errors.New("invalid request")
 
-	// ErrProductNotFound indicates that the requested product does not exist.
-	ErrProductNotFound = errors.New("product not found")
+	// ErrEventNotFound indicates that the requested event does not exist.
+	ErrEventNotFound = errors.New("event not found")
 )
 
 // InvalidRequestError is an ErrInvalidRequest with a client-safe reason.

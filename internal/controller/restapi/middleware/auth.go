@@ -6,8 +6,8 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	"github.com/rojakkurniawan/concertic-product-service/internal/controller/restapi/v1/response"
-	"github.com/rojakkurniawan/concertic-product-service/pkg/jwt"
+	"github.com/rojakkurniawan/concertic-event-service/internal/controller/restapi/v1/response"
+	"github.com/rojakkurniawan/concertic-event-service/pkg/jwt"
 )
 
 const _bearerParts = 2

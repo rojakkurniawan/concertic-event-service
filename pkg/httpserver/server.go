@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/rojakkurniawan/concertic-product-service/pkg/logger"
+	"github.com/rojakkurniawan/concertic-event-service/pkg/logger"
 	"golang.org/x/sync/errgroup"
 )
 

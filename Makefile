@@ -75,7 +75,7 @@ format:
 .PHONY: format
 
 build:
-	go build -o concertic-product-service.exe ./cmd/app
+	go build -o concertic-event-service.exe ./cmd/app
 .PHONY: build
 
 run: deps openapi

@@ -25,7 +25,7 @@ type (
 	}
 
 	http struct {
-		Port string `env:"HTTP_PORT" envDefault:"8080"`
+		Port string `env:"HTTP_PORT" envDefault:"8081"`
 	}
 
 	log struct {

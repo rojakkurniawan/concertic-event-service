@@ -4,7 +4,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/rojakkurniawan/concertic-product-service/internal/controller/restapi/v1/response"
+	"github.com/rojakkurniawan/concertic-event-service/internal/controller/restapi/v1/response"
 )
 
 func routeNotFound(ctx *gin.Context) {

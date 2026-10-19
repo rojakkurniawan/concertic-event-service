@@ -1,4 +1,4 @@
-module github.com/rojakkurniawan/concertic-product-service
+module github.com/rojakkurniawan/concertic-event-service
 
 go 1.27.0
 

@@ -4,8 +4,8 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/rojakkurniawan/concertic-product-service/internal/controller/restapi/v1/response"
-	"github.com/rojakkurniawan/concertic-product-service/internal/entity"
+	"github.com/rojakkurniawan/concertic-event-service/internal/controller/restapi/v1/response"
+	"github.com/rojakkurniawan/concertic-event-service/internal/entity"
 )
 
 // RequireRoles allows access only to identities with one of the specified roles.

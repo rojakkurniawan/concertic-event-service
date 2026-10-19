@@ -4,7 +4,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	appmetrics "github.com/rojakkurniawan/concertic-product-service/pkg/metrics"
+	appmetrics "github.com/rojakkurniawan/concertic-event-service/pkg/metrics"
 )
 
 // Metrics records HTTP request metrics.

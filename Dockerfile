@@ -18,7 +18,7 @@ RUN go tool swag init \
 RUN CGO_ENABLED=0 GOOS=linux go build \
 	-trimpath \
 	-ldflags="-s -w" \
-	-o /out/concertic-product-service \
+	-o /out/concertic-event-service \
 	./cmd/app
 
 RUN CGO_ENABLED=0 GOOS=linux go build \
@@ -46,11 +46,11 @@ ENTRYPOINT ["goose"]
 
 FROM runtime AS app
 
-COPY --from=builder --chown=app:app /out/concertic-product-service ./concertic-product-service
+COPY --from=builder --chown=app:app /out/concertic-event-service ./concertic-event-service
 COPY --from=builder --chown=app:app /src/docs ./docs
 
 USER app
 
-EXPOSE 8080
+EXPOSE 8081
 
-ENTRYPOINT ["./concertic-product-service"]
+ENTRYPOINT ["./concertic-event-service"]
