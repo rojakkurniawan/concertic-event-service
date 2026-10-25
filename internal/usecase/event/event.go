@@ -220,6 +220,14 @@ func (uc *UseCase) Publish(ctx context.Context, organizerID, eventID string) (en
 		return entity.Event{}, entity.InvalidRequest("starts_at must be in the future")
 	}
 
+	if event.EndsAt == nil {
+		return entity.Event{}, entity.InvalidRequest("ends_at is required to publish an event")
+	}
+
+	if !event.EndsAt.After(event.StartsAt) {
+		return entity.Event{}, entity.InvalidRequest("ends_at must be after starts_at")
+	}
+
 	event.Status = entity.EventStatusPublished
 	event.UpdatedAt = time.Now().UTC()
 
@@ -306,12 +314,25 @@ func (uc *UseCase) Complete(ctx context.Context, organizerID, eventID string) (e
 		return entity.Event{}, fmt.Errorf("event.UseCase.Complete: %w", err)
 	}
 
+	if event.Status == entity.EventStatusCompleted {
+		return event, nil
+	}
+
 	if event.Status != entity.EventStatusPublished {
 		return entity.Event{}, entity.InvalidRequest("only published events can be completed")
 	}
 
+	if event.EndsAt == nil {
+		return entity.Event{}, entity.InvalidRequest("ends_at is required to complete an event")
+	}
+
+	now := time.Now().UTC()
+	if now.Before(event.EndsAt.UTC()) {
+		return entity.Event{}, entity.InvalidRequest("event cannot be completed before ends_at")
+	}
+
 	event.Status = entity.EventStatusCompleted
-	event.UpdatedAt = time.Now().UTC()
+	event.UpdatedAt = now
 
 	if err := uc.events.Update(ctx, &event); err != nil {
 		if errors.Is(err, entity.ErrEventNotFound) {
@@ -462,16 +483,21 @@ func applyUpdate(event *entity.Event, update entity.EventUpdate) error {
 		event.StartsAt = startsAt
 	}
 
+	endsAt := event.EndsAt
 	if update.EndsAt != nil {
-		endsAt, err := normalizeEndsAt(update.EndsAt, event.StartsAt)
-		if err != nil {
-			return err
-		}
-
-		event.EndsAt = endsAt
-	} else if update.StartsAt != nil && event.EndsAt != nil && !event.EndsAt.After(event.StartsAt) {
-		return entity.InvalidRequest("ends_at must be after starts_at")
+		endsAt = update.EndsAt
 	}
+
+	if event.Status == entity.EventStatusPublished && endsAt == nil {
+		return entity.InvalidRequest("ends_at is required for a published event")
+	}
+
+	endsAt, err := normalizeEndsAt(endsAt, event.StartsAt)
+	if err != nil {
+		return err
+	}
+
+	event.EndsAt = endsAt
 
 	return nil
 }

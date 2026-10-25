@@ -1,0 +1,246 @@
+# Concertic Event Service
+
+REST API untuk katalog konser dan pengelolaan event oleh organizer Concertic menggunakan Go, Gin, PostgreSQL, Redis, dan JWT.
+
+## Features
+
+- Membuat event dengan status draft
+- Melihat dan mengubah event milik organizer
+- Mengarsipkan event milik organizer
+- Publish dan unpublish event
+- Cancel dan complete event
+- Katalog publik dan detail event
+- Pencarian, filter kota, dan pagination
+- Validasi JWT access token dari Auth Service
+- Pengecekan blacklist sesi melalui Redis Auth Service
+- Role-based authorization untuk organizer
+- Request validation
+- Health dan readiness probe
+- Prometheus metrics
+- OpenAPI documentation
+- Docker support
+
+Pengelolaan jenis tiket masih dalam pengembangan. Skema dan migrasi tabel `tickets` tersedia, tetapi API pengelolaan tiket belum diimplementasikan.
+
+## Tech Stack
+
+- Go
+- Gin
+- PostgreSQL
+- Redis
+- pgx
+- Squirrel
+- JWT
+- Goose
+- Zerolog
+- Prometheus
+- Docker
+
+## Requirements
+
+Pastikan tools dan dependensi berikut sudah tersedia:
+
+- Go sesuai versi pada `go.mod` untuk menjalankan aplikasi secara lokal
+- Docker dan Docker Compose
+- GNU Make
+- Redis yang digunakan oleh Concertic Auth Service
+- Concertic Auth Service untuk memperoleh access token organizer
+
+## Environment Configuration
+
+Salin `.env.example` menjadi `.env`:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Konfigurasi utama:
+
+```env
+APP_NAME=concertic-event-service
+APP_VERSION=1.0.0
+
+GIN_MODE=debug
+HTTP_PORT=8081
+
+LOG_LEVEL=debug
+
+PG_URL=postgres://concertic:concertic@localhost:5433/concertic_event?sslmode=disable
+PG_POOL_MAX=5
+PG_TIMEZONE=UTC
+
+REDIS_AUTH_URL=redis://localhost:6379/0
+REDIS_POOL_MAX=10
+
+JWT_SECRET=replace-with-random-secret-at-least-32-characters
+
+METRICS_ENABLED=true
+SWAGGER_ENABLED=true
+
+GOOSE_DRIVER=postgres
+GOOSE_DBSTRING=postgres://concertic:concertic@localhost:5433/concertic_event?sslmode=disable
+GOOSE_MIGRATION_DIR=./migrations
+GOOSE_TABLE=goose_db_version
+```
+
+Gunakan `JWT_SECRET` acak dengan panjang minimal 32 karakter dan samakan nilainya dengan Concertic Auth Service agar token dapat diverifikasi. Jangan commit file `.env`.
+
+`REDIS_AUTH_URL` harus mengarah ke instance dan database Redis yang sama dengan Auth Service agar pengecekan blacklist sesi konsisten. Event Service tidak menerbitkan access token atau menyediakan endpoint login.
+
+## Running with Docker
+
+Pastikan Redis Auth Service sudah berjalan dan dapat diakses melalui port `6379` pada host.
+
+Jalankan stack Event Service:
+
+```powershell
+make compose-up
+```
+
+Perintah ini membangun aplikasi, menjalankan PostgreSQL, menerapkan migrasi, lalu menjalankan Event Service. Redis tidak disediakan dalam Docker Compose proyek ini.
+
+Pada konfigurasi Docker Compose saat ini, aplikasi menggunakan:
+
+- PostgreSQL melalui `db:5432` di jaringan Docker.
+- Redis Auth Service melalui `host.docker.internal:6379/0`.
+
+Nilai `PG_URL` dan `REDIS_AUTH_URL` untuk container ditetapkan di `docker-compose.yml` dan menimpa nilai pada `.env`. Jika lokasi Redis berbeda, sesuaikan konfigurasi tersebut. Pastikan hostname `host.docker.internal` dapat diakses dari container; pada Docker Engine Linux, konfigurasi host gateway tambahan mungkin diperlukan.
+
+Lihat status container:
+
+```powershell
+make compose-ps
+```
+
+Lihat log:
+
+```powershell
+make compose-logs
+```
+
+Hentikan stack Event Service:
+
+```powershell
+make compose-down
+```
+
+Aplikasi tersedia di [http://localhost:8081](http://localhost:8081).
+
+## Running Locally
+
+Pastikan Redis Auth Service sudah berjalan dan `REDIS_AUTH_URL` pada `.env` mengarah ke Redis tersebut.
+
+Jalankan PostgreSQL:
+
+```powershell
+make compose-up-deps
+```
+
+Jalankan migration:
+
+```powershell
+make migrate-up
+```
+
+Jalankan aplikasi:
+
+```powershell
+make run
+```
+
+Perintah `make run` juga merapikan dan memverifikasi dependencies serta menghasilkan ulang dokumentasi OpenAPI sebelum menjalankan aplikasi.
+
+## Development Commands
+
+Lihat daftar perintah:
+
+```powershell
+make help
+```
+
+Format source code:
+
+```powershell
+make format
+```
+
+Rapikan dan verifikasi dependencies:
+
+```powershell
+make deps
+```
+
+Build aplikasi:
+
+```powershell
+make build
+```
+
+Generate OpenAPI:
+
+```powershell
+make openapi
+```
+
+Lihat status migration:
+
+```powershell
+make migrate-status
+```
+
+## API Endpoints
+
+Endpoint publik:
+
+```text
+GET /v1/events
+GET /v1/events/:eventID
+```
+
+Endpoint organizer:
+
+```text
+POST   /v1/organizer/events
+GET    /v1/organizer/events
+GET    /v1/organizer/events/:eventID
+PATCH  /v1/organizer/events/:eventID
+DELETE /v1/organizer/events/:eventID
+POST   /v1/organizer/events/:eventID/publish
+POST   /v1/organizer/events/:eventID/unpublish
+POST   /v1/organizer/events/:eventID/cancel
+POST   /v1/organizer/events/:eventID/complete
+```
+
+Endpoint organizer memerlukan access token dari Auth Service dengan role `organizer`, dikirim melalui header berikut:
+
+```http
+Authorization: Bearer <access_token>
+```
+
+Organizer hanya dapat mengelola event miliknya. Endpoint `DELETE` digunakan untuk mengarsipkan event.
+
+## Health Check
+
+```text
+GET /healthz
+GET /readyz
+```
+
+`/healthz` memeriksa status aplikasi, sedangkan `/readyz` memeriksa koneksi PostgreSQL dan Redis Auth Service. Redis harus tersedia agar readiness berhasil.
+
+## Metrics
+
+Jika `METRICS_ENABLED=true`, endpoint Prometheus tersedia di:
+
+```text
+GET /metrics
+```
+
+## OpenAPI Documentation
+
+Jika `SWAGGER_ENABLED=true`, spesifikasi OpenAPI tersedia di:
+
+- [OpenAPI JSON](http://localhost:8081/openapi.json)
+- [OpenAPI YAML](http://localhost:8081/openapi.yaml)
+
+Endpoint tersebut menyajikan file spesifikasi, bukan halaman Swagger UI. File hasil generate disimpan di `docs/swagger.json` dan `docs/swagger.yaml`.
