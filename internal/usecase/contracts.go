@@ -22,4 +22,18 @@ type (
 		Complete(ctx context.Context, organizerID, eventID string) (entity.Event, error)
 		Delete(ctx context.Context, organizerID, eventID string) error
 	}
+
+	// Ticket defines business operations for event ticket types.
+	Ticket interface {
+		Create(ctx context.Context, organizerID, eventID string, input entity.TicketCreate) (entity.Ticket, error)
+		GetPublic(ctx context.Context, eventID, ticketID string) (entity.Ticket, error)
+		ListPublic(ctx context.Context, eventID string, query entity.TicketListQuery) (entity.TicketList, error)
+		GetOwned(ctx context.Context, organizerID, eventID, ticketID string) (entity.Ticket, error)
+		ListOwned(ctx context.Context, organizerID, eventID string, query entity.TicketListQuery) (entity.TicketList, error)
+		Update(ctx context.Context, organizerID, eventID, ticketID string, update entity.TicketUpdate) (entity.Ticket, error)
+		Open(ctx context.Context, organizerID, eventID, ticketID string) (entity.Ticket, error)
+		Pause(ctx context.Context, organizerID, eventID, ticketID string) (entity.Ticket, error)
+		End(ctx context.Context, organizerID, eventID, ticketID string) (entity.Ticket, error)
+		Delete(ctx context.Context, organizerID, eventID, ticketID string) error
+	}
 )

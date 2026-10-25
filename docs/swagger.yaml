@@ -31,6 +31,36 @@ components:
       - title
       - venue
       type: object
+    v1.CreateTicket:
+      properties:
+        bundle_amount:
+          minimum: 1
+          type: integer
+        category:
+          maxLength: 100
+          type: string
+        is_bundle:
+          type: boolean
+        max_per_transaction:
+          minimum: 1
+          type: integer
+        name:
+          maxLength: 255
+          minLength: 2
+          type: string
+        price:
+          type: string
+        sale_ends_at:
+          type: string
+        sale_starts_at:
+          type: string
+        stock:
+          minimum: 0
+          type: integer
+      required:
+      - name
+      - price
+      type: object
     v1.Error:
       properties:
         error:
@@ -108,6 +138,52 @@ components:
         total:
           type: integer
       type: object
+    v1.Ticket:
+      properties:
+        bundle_amount:
+          type: integer
+        category:
+          type: string
+        created_at:
+          type: string
+        event_id:
+          type: string
+        id:
+          type: string
+        is_bundle:
+          type: boolean
+        max_per_transaction:
+          type: integer
+        name:
+          type: string
+        price:
+          type: string
+        sale_ends_at:
+          type: string
+        sale_starts_at:
+          type: string
+        status:
+          type: string
+        stock:
+          type: integer
+        updated_at:
+          type: string
+      type: object
+    v1.TicketListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/v1.Ticket'
+          type: array
+          uniqueItems: false
+        meta:
+          $ref: '#/components/schemas/v1.PageMeta'
+      type: object
+    v1.TicketResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/v1.Ticket'
+      type: object
     v1.UpdateEvent:
       properties:
         banner_url:
@@ -135,6 +211,33 @@ components:
           minLength: 2
           type: string
       type: object
+    v1.UpdateTicket:
+      properties:
+        bundle_amount:
+          minimum: 1
+          type: integer
+        category:
+          maxLength: 100
+          type: string
+        is_bundle:
+          type: boolean
+        max_per_transaction:
+          minimum: 1
+          type: integer
+        name:
+          maxLength: 255
+          minLength: 2
+          type: string
+        price:
+          type: string
+        sale_ends_at:
+          type: string
+        sale_starts_at:
+          type: string
+        stock:
+          minimum: 0
+          type: integer
+      type: object
   securitySchemes:
     BearerAuth:
       scheme: bearer
@@ -143,7 +246,7 @@ externalDocs:
   description: ""
   url: ""
 info:
-  description: REST API for concert event catalog management.
+  description: REST API for concert event catalog and ticket management.
   title: Concertic Event Service API
   version: "1.0"
 openapi: 3.1.0
@@ -234,6 +337,110 @@ paths:
       summary: Get event by ID
       tags:
       - Event
+  /events/{eventID}/tickets:
+    get:
+      description: List ticket types for an event in the public catalog
+      operationId: list-event-tickets
+      parameters:
+      - description: Event ID
+        in: path
+        name: eventID
+        required: true
+        schema:
+          type: string
+      - description: Page number
+        in: query
+        name: page
+        schema:
+          type: integer
+      - description: Page size
+        in: query
+        name: limit
+        schema:
+          type: integer
+      - description: Search name or category
+        in: query
+        name: search
+        schema:
+          type: string
+      - description: Filter by status
+        in: query
+        name: status
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.TicketListResponse'
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Bad Request
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Internal Server Error
+      summary: List event tickets
+      tags:
+      - Ticket
+  /events/{eventID}/tickets/{ticketID}:
+    get:
+      description: Get a ticket type for an event in the public catalog
+      operationId: get-event-ticket
+      parameters:
+      - description: Event ID
+        in: path
+        name: eventID
+        required: true
+        schema:
+          type: string
+      - description: Ticket ID
+        in: path
+        name: ticketID
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.TicketResponse'
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Bad Request
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Internal Server Error
+      summary: Get event ticket
+      tags:
+      - Ticket
   /organizer/events:
     get:
       description: List concert events owned by the authenticated organizer
@@ -672,6 +879,504 @@ paths:
       security:
       - BearerAuth: []
       summary: Publish organizer event
+      tags:
+      - Organizer
+  /organizer/events/{eventID}/tickets:
+    get:
+      description: List ticket types on an event owned by the authenticated organizer
+      operationId: list-organizer-tickets
+      parameters:
+      - description: Event ID
+        in: path
+        name: eventID
+        required: true
+        schema:
+          type: string
+      - description: Page number
+        in: query
+        name: page
+        schema:
+          type: integer
+      - description: Page size
+        in: query
+        name: limit
+        schema:
+          type: integer
+      - description: Search name or category
+        in: query
+        name: search
+        schema:
+          type: string
+      - description: Filter by status
+        in: query
+        name: status
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.TicketListResponse'
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Internal Server Error
+      security:
+      - BearerAuth: []
+      summary: List organizer tickets
+      tags:
+      - Organizer
+    post:
+      description: Add a ticket type that is not yet on sale to an event owned by
+        the authenticated organizer
+      operationId: add-ticket
+      parameters:
+      - description: Event ID
+        in: path
+        name: eventID
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - type: object
+              - $ref: '#/components/schemas/v1.CreateTicket'
+                description: Ticket fields
+                summary: request
+        description: Ticket fields
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.TicketResponse'
+          description: Created
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Internal Server Error
+      security:
+      - BearerAuth: []
+      summary: Add ticket
+      tags:
+      - Organizer
+  /organizer/events/{eventID}/tickets/{ticketID}:
+    delete:
+      description: Archive a ticket type on an event owned by the authenticated organizer
+      operationId: delete-organizer-ticket
+      parameters:
+      - description: Event ID
+        in: path
+        name: eventID
+        required: true
+        schema:
+          type: string
+      - description: Ticket ID
+        in: path
+        name: ticketID
+        required: true
+        schema:
+          type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Internal Server Error
+      security:
+      - BearerAuth: []
+      summary: Delete organizer ticket
+      tags:
+      - Organizer
+    get:
+      description: Get a ticket type on an event owned by the authenticated organizer
+      operationId: get-organizer-ticket
+      parameters:
+      - description: Event ID
+        in: path
+        name: eventID
+        required: true
+        schema:
+          type: string
+      - description: Ticket ID
+        in: path
+        name: ticketID
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.TicketResponse'
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Internal Server Error
+      security:
+      - BearerAuth: []
+      summary: Get organizer ticket
+      tags:
+      - Organizer
+    patch:
+      description: Update a ticket type that is not ended on an event owned by the
+        authenticated organizer
+      operationId: update-organizer-ticket
+      parameters:
+      - description: Event ID
+        in: path
+        name: eventID
+        required: true
+        schema:
+          type: string
+      - description: Ticket ID
+        in: path
+        name: ticketID
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - type: object
+              - $ref: '#/components/schemas/v1.UpdateTicket'
+                description: Ticket fields to update
+                summary: request
+        description: Ticket fields to update
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.TicketResponse'
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Internal Server Error
+      security:
+      - BearerAuth: []
+      summary: Update organizer ticket
+      tags:
+      - Organizer
+  /organizer/events/{eventID}/tickets/{ticketID}/end:
+    post:
+      description: Close a ticket sale. Remaining stock is kept
+      operationId: end-organizer-ticket
+      parameters:
+      - description: Event ID
+        in: path
+        name: eventID
+        required: true
+        schema:
+          type: string
+      - description: Ticket ID
+        in: path
+        name: ticketID
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.TicketResponse'
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Internal Server Error
+      security:
+      - BearerAuth: []
+      summary: End ticket sale
+      tags:
+      - Organizer
+  /organizer/events/{eventID}/tickets/{ticketID}/open:
+    post:
+      description: Put a ticket type on sale. The event must be published and the
+        sale window must be open
+      operationId: open-organizer-ticket
+      parameters:
+      - description: Event ID
+        in: path
+        name: eventID
+        required: true
+        schema:
+          type: string
+      - description: Ticket ID
+        in: path
+        name: ticketID
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.TicketResponse'
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Internal Server Error
+      security:
+      - BearerAuth: []
+      summary: Open ticket sale
+      tags:
+      - Organizer
+  /organizer/events/{eventID}/tickets/{ticketID}/pause:
+    post:
+      description: Pause a ticket type that is on sale
+      operationId: pause-organizer-ticket
+      parameters:
+      - description: Event ID
+        in: path
+        name: eventID
+        required: true
+        schema:
+          type: string
+      - description: Ticket ID
+        in: path
+        name: ticketID
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.TicketResponse'
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Internal Server Error
+      security:
+      - BearerAuth: []
+      summary: Pause ticket sale
       tags:
       - Organizer
   /organizer/events/{eventID}/unpublish:

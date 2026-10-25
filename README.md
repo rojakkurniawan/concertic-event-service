@@ -11,6 +11,10 @@ REST API untuk katalog konser dan pengelolaan event oleh organizer Concertic men
 - Cancel dan complete event
 - Katalog publik dan detail event
 - Pencarian, filter kota, dan pagination
+- Membuat jenis tiket pada event milik organizer
+- Melihat, mengubah, dan mengarsipkan jenis tiket
+- Membuka, menjeda, dan mengakhiri penjualan tiket
+- Katalog tiket publik per event
 - Validasi JWT access token dari Auth Service
 - Pengecekan blacklist sesi melalui Redis Auth Service
 - Role-based authorization untuk organizer
@@ -19,8 +23,6 @@ REST API untuk katalog konser dan pengelolaan event oleh organizer Concertic men
 - Prometheus metrics
 - OpenAPI documentation
 - Docker support
-
-Pengelolaan jenis tiket masih dalam pengembangan. Skema dan migrasi tabel `tickets` tersedia, tetapi API pengelolaan tiket belum diimplementasikan.
 
 ## Tech Stack
 
@@ -195,6 +197,8 @@ Endpoint publik:
 ```text
 GET /v1/events
 GET /v1/events/:eventID
+GET /v1/events/:eventID/tickets
+GET /v1/events/:eventID/tickets/:ticketID
 ```
 
 Endpoint organizer:
@@ -209,6 +213,14 @@ POST   /v1/organizer/events/:eventID/publish
 POST   /v1/organizer/events/:eventID/unpublish
 POST   /v1/organizer/events/:eventID/cancel
 POST   /v1/organizer/events/:eventID/complete
+POST   /v1/organizer/events/:eventID/tickets
+GET    /v1/organizer/events/:eventID/tickets
+GET    /v1/organizer/events/:eventID/tickets/:ticketID
+PATCH  /v1/organizer/events/:eventID/tickets/:ticketID
+DELETE /v1/organizer/events/:eventID/tickets/:ticketID
+POST   /v1/organizer/events/:eventID/tickets/:ticketID/open
+POST   /v1/organizer/events/:eventID/tickets/:ticketID/pause
+POST   /v1/organizer/events/:eventID/tickets/:ticketID/end
 ```
 
 Endpoint organizer memerlukan access token dari Auth Service dengan role `organizer`, dikirim melalui header berikut:
@@ -217,7 +229,9 @@ Endpoint organizer memerlukan access token dari Auth Service dengan role `organi
 Authorization: Bearer <access_token>
 ```
 
-Organizer hanya dapat mengelola event miliknya. Endpoint `DELETE` digunakan untuk mengarsipkan event.
+Organizer hanya dapat mengelola event miliknya. Endpoint `DELETE` digunakan untuk mengarsipkan event atau jenis tiket.
+
+Harga tiket dikirim sebagai string desimal dengan paling banyak dua angka di belakang koma, misalnya `"250000.00"`. Status tiket adalah `not_started`, `on_sale`, `paused`, `sold_out`, dan `ended`. Tiket baru selalu `not_started`. `sold_out` terjadi saat stok penjualan yang sudah berjalan menjadi 0. Menambah stok pada tiket `sold_out` mengembalikannya ke `paused`. Unpublish event menjeda tiket yang sedang `on_sale`. Cancel dan complete event mengakhiri penjualan tiket.
 
 ## Health Check
 

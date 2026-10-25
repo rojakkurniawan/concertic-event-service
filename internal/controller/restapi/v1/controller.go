@@ -7,6 +7,7 @@ import (
 
 // V1 provides handlers for version 1 of the REST API.
 type V1 struct {
-	event usecase.Event
-	l     logger.Interface
+	event  usecase.Event
+	ticket usecase.Ticket
+	l      logger.Interface
 }

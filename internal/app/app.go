@@ -11,8 +11,10 @@ import (
 	"github.com/rojakkurniawan/concertic-event-service/internal/repo"
 	cacheSessionRepo "github.com/rojakkurniawan/concertic-event-service/internal/repo/cache/session"
 	persistEventRepo "github.com/rojakkurniawan/concertic-event-service/internal/repo/persistent/event"
+	persistTicketRepo "github.com/rojakkurniawan/concertic-event-service/internal/repo/persistent/ticket"
 	"github.com/rojakkurniawan/concertic-event-service/internal/usecase"
 	"github.com/rojakkurniawan/concertic-event-service/internal/usecase/event"
+	"github.com/rojakkurniawan/concertic-event-service/internal/usecase/ticket"
 	"github.com/rojakkurniawan/concertic-event-service/pkg/httpserver"
 	"github.com/rojakkurniawan/concertic-event-service/pkg/jwt"
 	"github.com/rojakkurniawan/concertic-event-service/pkg/logger"
@@ -22,7 +24,8 @@ import (
 )
 
 type useCases struct {
-	event usecase.Event
+	event  usecase.Event
+	ticket usecase.Ticket
 }
 
 type servers struct {
@@ -39,9 +42,11 @@ func initMetrics(cfg *config.Config) *metrics.Metrics {
 
 func initUseCases(pg *postgres.Postgres) useCases {
 	eventRepo := persistEventRepo.New(pg)
+	ticketRepo := persistTicketRepo.New(pg)
 
 	return useCases{
-		event: event.New(eventRepo),
+		event:  event.New(eventRepo, ticketRepo),
+		ticket: ticket.New(ticketRepo, eventRepo),
 	}
 }
 
@@ -49,7 +54,7 @@ func initServers(cfg *config.Config, pg *postgres.Postgres, redisClient *redis.R
 	httpServer := httpserver.New(l, httpserver.Port(cfg.HTTP.Port))
 	healthCheckers := []restapi.HealthChecker{pg, redisClient}
 
-	restapi.NewRouter(httpServer.App, uc.event, healthCheckers, jwtManager, sessionRepo, m, cfg.Swagger.Enabled, l)
+	restapi.NewRouter(httpServer.App, uc.event, uc.ticket, healthCheckers, jwtManager, sessionRepo, m, cfg.Swagger.Enabled, l)
 
 	return servers{http: httpServer}
 }

@@ -11,16 +11,19 @@ import (
 )
 
 // NewRoutes registers public and protected version 1 routes.
-func NewRoutes(apiV1Group *gin.RouterGroup, event usecase.Event, jwtManager *jwt.Manager, sessionRepo repo.SessionRepo, l logger.Interface) {
+func NewRoutes(apiV1Group *gin.RouterGroup, event usecase.Event, ticket usecase.Ticket, jwtManager *jwt.Manager, sessionRepo repo.SessionRepo, l logger.Interface) {
 	r := &V1{
-		event: event,
-		l:     l,
+		event:  event,
+		ticket: ticket,
+		l:      l,
 	}
 
 	publicEvents := apiV1Group.Group("/events")
 	{
 		publicEvents.GET("", r.listEvents)
 		publicEvents.GET("/:eventID", r.getEventByID)
+		publicEvents.GET("/:eventID/tickets", r.listEventTickets)
+		publicEvents.GET("/:eventID/tickets/:ticketID", r.getEventTicket)
 	}
 
 	protected := apiV1Group.Group("", middleware.Auth(jwtManager, sessionRepo))
@@ -35,5 +38,13 @@ func NewRoutes(apiV1Group *gin.RouterGroup, event usecase.Event, jwtManager *jwt
 		organizerEvents.POST("/:eventID/unpublish", r.unpublishOrganizerEvent)
 		organizerEvents.POST("/:eventID/cancel", r.cancelOrganizerEvent)
 		organizerEvents.POST("/:eventID/complete", r.completeOrganizerEvent)
+		organizerEvents.POST("/:eventID/tickets", r.createOrganizerTicket)
+		organizerEvents.GET("/:eventID/tickets", r.listOrganizerTickets)
+		organizerEvents.GET("/:eventID/tickets/:ticketID", r.getOrganizerTicket)
+		organizerEvents.PATCH("/:eventID/tickets/:ticketID", r.updateOrganizerTicket)
+		organizerEvents.DELETE("/:eventID/tickets/:ticketID", r.deleteOrganizerTicket)
+		organizerEvents.POST("/:eventID/tickets/:ticketID/open", r.openOrganizerTicket)
+		organizerEvents.POST("/:eventID/tickets/:ticketID/pause", r.pauseOrganizerTicket)
+		organizerEvents.POST("/:eventID/tickets/:ticketID/end", r.endOrganizerTicket)
 	}
 }

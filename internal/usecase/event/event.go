@@ -30,12 +30,13 @@ const (
 
 // UseCase implements event operations.
 type UseCase struct {
-	events repo.EventRepo
+	events  repo.EventRepo
+	tickets repo.TicketRepo
 }
 
 // New creates an event use case.
-func New(events repo.EventRepo) usecase.Event {
-	return &UseCase{events: events}
+func New(events repo.EventRepo, tickets repo.TicketRepo) usecase.Event {
+	return &UseCase{events: events, tickets: tickets}
 }
 
 // Create validates and persists a new draft event owned by an organizer.
@@ -257,8 +258,13 @@ func (uc *UseCase) Unpublish(ctx context.Context, organizerID, eventID string) (
 		return entity.Event{}, entity.InvalidRequest("only published events can be unpublished")
 	}
 
+	now := time.Now().UTC()
+	if err := uc.tickets.PauseOnSaleByEventID(ctx, event.ID, now); err != nil {
+		return entity.Event{}, fmt.Errorf("event.UseCase.Unpublish: uc.tickets.PauseOnSaleByEventID: %w", err)
+	}
+
 	event.Status = entity.EventStatusDraft
-	event.UpdatedAt = time.Now().UTC()
+	event.UpdatedAt = now
 
 	if err := uc.events.Update(ctx, &event); err != nil {
 		if errors.Is(err, entity.ErrEventNotFound) {
@@ -284,20 +290,23 @@ func (uc *UseCase) Cancel(ctx context.Context, organizerID, eventID string) (ent
 
 	switch event.Status {
 	case entity.EventStatusCancelled:
-		return event, nil
 	case entity.EventStatusCompleted:
 		return entity.Event{}, entity.InvalidRequest("completed events cannot be cancelled")
+	default:
+		event.Status = entity.EventStatusCancelled
+		event.UpdatedAt = time.Now().UTC()
+
+		if err := uc.events.Update(ctx, &event); err != nil {
+			if errors.Is(err, entity.ErrEventNotFound) {
+				return entity.Event{}, entity.ErrEventNotFound
+			}
+
+			return entity.Event{}, fmt.Errorf("event.UseCase.Cancel: uc.events.Update: %w", err)
+		}
 	}
 
-	event.Status = entity.EventStatusCancelled
-	event.UpdatedAt = time.Now().UTC()
-
-	if err := uc.events.Update(ctx, &event); err != nil {
-		if errors.Is(err, entity.ErrEventNotFound) {
-			return entity.Event{}, entity.ErrEventNotFound
-		}
-
-		return entity.Event{}, fmt.Errorf("event.UseCase.Cancel: uc.events.Update: %w", err)
+	if err := uc.tickets.EndByEventID(ctx, event.ID, time.Now().UTC()); err != nil {
+		return entity.Event{}, fmt.Errorf("event.UseCase.Cancel: uc.tickets.EndByEventID: %w", err)
 	}
 
 	return event, nil
@@ -315,6 +324,10 @@ func (uc *UseCase) Complete(ctx context.Context, organizerID, eventID string) (e
 	}
 
 	if event.Status == entity.EventStatusCompleted {
+		if err := uc.tickets.EndByEventID(ctx, event.ID, time.Now().UTC()); err != nil {
+			return entity.Event{}, fmt.Errorf("event.UseCase.Complete: uc.tickets.EndByEventID: %w", err)
+		}
+
 		return event, nil
 	}
 
@@ -340,6 +353,10 @@ func (uc *UseCase) Complete(ctx context.Context, organizerID, eventID string) (e
 		}
 
 		return entity.Event{}, fmt.Errorf("event.UseCase.Complete: uc.events.Update: %w", err)
+	}
+
+	if err := uc.tickets.EndByEventID(ctx, event.ID, now); err != nil {
+		return entity.Event{}, fmt.Errorf("event.UseCase.Complete: uc.tickets.EndByEventID: %w", err)
 	}
 
 	return event, nil

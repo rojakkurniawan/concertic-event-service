@@ -8,6 +8,9 @@ var (
 
 	// ErrEventNotFound indicates that the requested event does not exist.
 	ErrEventNotFound = errors.New("event not found")
+
+	// ErrTicketNotFound indicates that the requested ticket does not exist.
+	ErrTicketNotFound = errors.New("ticket not found")
 )
 
 // InvalidRequestError is an ErrInvalidRequest with a client-safe reason.

@@ -20,11 +20,11 @@ import (
 //
 //	@title							Concertic Event Service API
 //	@version						1.0
-//	@description					REST API for concert event catalog management.
+//	@description					REST API for concert event catalog and ticket management.
 //	@servers.url					http://localhost:8081/v1
 //	@servers.description			Local development server
 //	@securityDefinitions.bearerauth	BearerAuth
-func NewRouter(app *gin.Engine, event usecase.Event, healthCheckers []HealthChecker, jwtManager *jwt.Manager, sessionRepo repo.SessionRepo, m *metrics.Metrics, swaggerEnabled bool, l logger.Interface) {
+func NewRouter(app *gin.Engine, event usecase.Event, ticket usecase.Ticket, healthCheckers []HealthChecker, jwtManager *jwt.Manager, sessionRepo repo.SessionRepo, m *metrics.Metrics, swaggerEnabled bool, l logger.Interface) {
 	app.Use(middleware.RequestID())
 
 	app.Use(ginlogger.SetLogger(
@@ -61,6 +61,6 @@ func NewRouter(app *gin.Engine, event usecase.Event, healthCheckers []HealthChec
 
 	apiV1Group := app.Group("/v1")
 	{
-		v1.NewRoutes(apiV1Group, event, jwtManager, sessionRepo, l)
+		v1.NewRoutes(apiV1Group, event, ticket, jwtManager, sessionRepo, l)
 	}
 }

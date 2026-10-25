@@ -16,10 +16,29 @@ type (
 		SoftDelete(ctx context.Context, id string, at time.Time) error
 	}
 
+	TicketRepo interface {
+		Store(ctx context.Context, ticket *entity.Ticket) error
+		GetByID(ctx context.Context, id string) (entity.Ticket, error)
+		List(ctx context.Context, query TicketListQuery) ([]entity.Ticket, int64, error)
+		Update(ctx context.Context, ticket *entity.Ticket) error
+		SoftDelete(ctx context.Context, id string, at time.Time) error
+		EndByEventID(ctx context.Context, eventID string, at time.Time) error
+		PauseOnSaleByEventID(ctx context.Context, eventID string, at time.Time) error
+	}
+
 	SessionRepo interface {
 		IsBlacklisted(ctx context.Context, sessionID string) (bool, error)
 	}
 )
+
+// TicketListQuery contains persistence filters for ticket collections.
+type TicketListQuery struct {
+	EventID string
+	Status  entity.TicketStatus
+	Search  string
+	Limit   uint64
+	Offset  uint64
+}
 
 // EventListQuery contains persistence filters for event collections.
 type EventListQuery struct {

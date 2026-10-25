@@ -71,6 +71,9 @@ func validationMessage(field string, validationError validator.FieldError) strin
 	case "url":
 		return fmt.Sprintf("%s must be a valid URL", field)
 
+	case "gte":
+		return fmt.Sprintf("%s must be greater than or equal to %s", field, validationError.Param())
+
 	case "oneof":
 		return fmt.Sprintf("%s must be one of: %s", field, strings.ReplaceAll(validationError.Param(), " ", ", "))
 
