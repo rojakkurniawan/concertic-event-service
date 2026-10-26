@@ -52,6 +52,7 @@ services:
       PG_URL: postgres://concertic:concertic@db:5432/concertic_event?sslmode=disable
       PG_TIMEZONE: UTC
       REDIS_AUTH_URL: redis://host.docker.internal:6379/0
+      RABBITMQ_URL: amqp://concertic:concertic@host.docker.internal:5672/
     ports:
       - "8081:8081"
     depends_on:

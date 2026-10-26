@@ -7,19 +7,24 @@ import (
 	"syscall"
 
 	"github.com/rojakkurniawan/concertic-event-service/config"
+	amqpctrl "github.com/rojakkurniawan/concertic-event-service/internal/controller/amqp"
 	"github.com/rojakkurniawan/concertic-event-service/internal/controller/restapi"
 	"github.com/rojakkurniawan/concertic-event-service/internal/repo"
 	cacheSessionRepo "github.com/rojakkurniawan/concertic-event-service/internal/repo/cache/session"
 	persistEventRepo "github.com/rojakkurniawan/concertic-event-service/internal/repo/persistent/event"
+	persistReservationRepo "github.com/rojakkurniawan/concertic-event-service/internal/repo/persistent/reservation"
 	persistTicketRepo "github.com/rojakkurniawan/concertic-event-service/internal/repo/persistent/ticket"
 	"github.com/rojakkurniawan/concertic-event-service/internal/usecase"
 	"github.com/rojakkurniawan/concertic-event-service/internal/usecase/event"
+	"github.com/rojakkurniawan/concertic-event-service/internal/usecase/reservation"
 	"github.com/rojakkurniawan/concertic-event-service/internal/usecase/ticket"
 	"github.com/rojakkurniawan/concertic-event-service/pkg/httpserver"
 	"github.com/rojakkurniawan/concertic-event-service/pkg/jwt"
 	"github.com/rojakkurniawan/concertic-event-service/pkg/logger"
 	"github.com/rojakkurniawan/concertic-event-service/pkg/metrics"
 	"github.com/rojakkurniawan/concertic-event-service/pkg/postgres"
+	"github.com/rojakkurniawan/concertic-event-service/pkg/rabbitmq/direct"
+	rmqserver "github.com/rojakkurniawan/concertic-event-service/pkg/rabbitmq/direct/server"
 	"github.com/rojakkurniawan/concertic-event-service/pkg/redis"
 )
 
@@ -30,6 +35,7 @@ type useCases struct {
 
 type servers struct {
 	http *httpserver.Server
+	amqp *rmqserver.Server
 }
 
 func initMetrics(cfg *config.Config) *metrics.Metrics {
@@ -50,16 +56,28 @@ func initUseCases(pg *postgres.Postgres) useCases {
 	}
 }
 
-func initServers(cfg *config.Config, pg *postgres.Postgres, redisClient *redis.Redis, uc useCases, jwtManager *jwt.Manager, sessionRepo repo.SessionRepo, m *metrics.Metrics, l logger.Interface) servers {
+func initServers(cfg *config.Config, pg *postgres.Postgres, redisClient *redis.Redis, rabbitClient *direct.Connection, uc useCases, jwtManager *jwt.Manager, sessionRepo repo.SessionRepo, m *metrics.Metrics, l logger.Interface) servers {
 	httpServer := httpserver.New(l, httpserver.Port(cfg.HTTP.Port))
-	healthCheckers := []restapi.HealthChecker{pg, redisClient}
+	healthCheckers := []restapi.HealthChecker{pg, redisClient, rabbitClient}
 
 	restapi.NewRouter(httpServer.App, uc.event, uc.ticket, healthCheckers, jwtManager, sessionRepo, m, cfg.Swagger.Enabled, l)
 
-	return servers{http: httpServer}
+	stockServer, err := rmqserver.New(
+		cfg.RabbitMQ.URL,
+		amqpctrl.Exchange,
+		amqpctrl.Queues(),
+		amqpctrl.NewRouter(reservation.New(persistReservationRepo.New(pg))),
+		l,
+	)
+	if err != nil {
+		l.Fatal(fmt.Errorf("app.initServers: rmqserver.New: %w", err))
+	}
+
+	return servers{http: httpServer, amqp: stockServer}
 }
 
 func (s *servers) startServers() {
+	s.amqp.Start()
 	s.http.Start()
 }
 
@@ -74,12 +92,19 @@ func (s *servers) waitForShutdown(l logger.Interface) {
 
 	case err := <-s.http.Notify():
 		l.Error(fmt.Errorf("app.servers.waitForShutdown: s.http.Notify: %w", err))
+
+	case err := <-s.amqp.Notify():
+		l.Error(fmt.Errorf("app.servers.waitForShutdown: s.amqp.Notify: %w", err))
 	}
 
 	s.shutdownServers(l)
 }
 
 func (s *servers) shutdownServers(l logger.Interface) {
+	if err := s.amqp.Shutdown(); err != nil {
+		l.Error(fmt.Errorf("app.servers.shutdownServers: s.amqp.Shutdown: %w", err))
+	}
+
 	if err := s.http.Shutdown(); err != nil {
 		l.Error(fmt.Errorf("app.servers.shutdownServers: s.http.Shutdown: %w", err))
 	}
@@ -108,9 +133,15 @@ func Run(cfg *config.Config) {
 
 	sessionRepo := cacheSessionRepo.New(redisClient)
 
+	rabbitClient, err := direct.New(cfg.RabbitMQ.URL)
+	if err != nil {
+		l.Fatal(fmt.Errorf("app.Run: direct.New: %w", err))
+	}
+	defer rabbitClient.Close()
+
 	m := initMetrics(cfg)
 	uc := initUseCases(pg)
-	s := initServers(cfg, pg, redisClient, uc, jwtManager, sessionRepo, m, l)
+	s := initServers(cfg, pg, redisClient, rabbitClient, uc, jwtManager, sessionRepo, m, l)
 
 	s.startServers()
 

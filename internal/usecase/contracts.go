@@ -36,4 +36,12 @@ type (
 		End(ctx context.Context, organizerID, eventID, ticketID string) (entity.Ticket, error)
 		Delete(ctx context.Context, organizerID, eventID, ticketID string) error
 	}
+
+	// Reservation defines stock holds created for orders.
+	Reservation interface {
+		Reserve(ctx context.Context, input entity.Reserve) (entity.Reservation, error)
+		Release(ctx context.Context, orderID string) error
+		Consume(ctx context.Context, orderID string) error
+		Refund(ctx context.Context, orderID string) error
+	}
 )

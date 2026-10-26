@@ -9,14 +9,15 @@ import (
 type (
 	// Config contains the application's runtime configuration.
 	Config struct {
-		App     app
-		HTTP    http
-		Log     log
-		PG      pg
-		Redis   redis
-		JWT     jwt
-		Metrics metrics
-		Swagger swagger
+		App      app
+		HTTP     http
+		Log      log
+		PG       pg
+		Redis    redis
+		RabbitMQ rabbitmq
+		JWT      jwt
+		Metrics  metrics
+		Swagger  swagger
 	}
 
 	app struct {
@@ -41,6 +42,10 @@ type (
 	redis struct {
 		URL     string `env:"REDIS_AUTH_URL,required"`
 		PoolMax int    `env:"REDIS_POOL_MAX" envDefault:"10"`
+	}
+
+	rabbitmq struct {
+		URL string `env:"RABBITMQ_URL,required"`
 	}
 
 	jwt struct {

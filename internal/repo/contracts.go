@@ -27,6 +27,10 @@ type (
 		CountValidOnOutside(ctx context.Context, eventID string, start, end time.Time) (int64, error)
 	}
 
+	ReservationRepo interface {
+		Save(ctx context.Context, orderID string, decide func(ReservationView) (ReservationSave, error)) error
+	}
+
 	SessionRepo interface {
 		IsBlacklisted(ctx context.Context, sessionID string) (bool, error)
 	}
@@ -39,6 +43,20 @@ type TicketListQuery struct {
 	Search  string
 	Limit   uint64
 	Offset  uint64
+}
+
+// ReservationView is the locked state of one order.
+// Tickets loads and locks the requested ticket rows in the same transaction.
+type ReservationView struct {
+	Existing []entity.ReservedItem
+	Tickets  func(ids []string) (map[string]entity.ReservableTicket, error)
+}
+
+// ReservationSave is the stock decision to persist.
+type ReservationSave struct {
+	Inserts []entity.ReservedItem
+	Stocks  []entity.TicketStock
+	Updates []entity.ReservedItem
 }
 
 // EventListQuery contains persistence filters for event collections.
