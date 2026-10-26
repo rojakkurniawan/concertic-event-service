@@ -82,6 +82,11 @@ func (uc *UseCase) Create(ctx context.Context, organizerID, eventID string, inpu
 		return entity.Ticket{}, err
 	}
 
+	validOn, err := normalizeValidOn(input.ValidOn, event)
+	if err != nil {
+		return entity.Ticket{}, err
+	}
+
 	saleStartsAt, saleEndsAt, err := normalizeSaleWindow(input.SaleStartsAt, input.SaleEndsAt, event.StartsAt)
 	if err != nil {
 		return entity.Ticket{}, err
@@ -99,6 +104,7 @@ func (uc *UseCase) Create(ctx context.Context, organizerID, eventID string, inpu
 		IsBundle:          isBundle,
 		BundleAmount:      bundleAmount,
 		MaxPerTransaction: maxPerTransaction,
+		ValidOn:           validOn,
 		SaleStartsAt:      saleStartsAt,
 		SaleEndsAt:        saleEndsAt,
 		CreatedAt:         now,
@@ -184,7 +190,7 @@ func (uc *UseCase) Update(ctx context.Context, organizerID, eventID, ticketID st
 		return entity.Ticket{}, entity.InvalidRequest("ended tickets cannot be updated")
 	}
 
-	if err := applyUpdate(&ticket, update, event.StartsAt); err != nil {
+	if err := applyUpdate(&ticket, update, event); err != nil {
 		return entity.Ticket{}, err
 	}
 
@@ -435,7 +441,7 @@ func (uc *UseCase) ticketForEvent(ctx context.Context, eventID, ticketID string)
 	return ticket, nil
 }
 
-func applyUpdate(ticket *entity.Ticket, update entity.TicketUpdate, eventStartsAt time.Time) error {
+func applyUpdate(ticket *entity.Ticket, update entity.TicketUpdate, event entity.Event) error {
 	if update.Name != nil {
 		name, err := requiredText("name", *update.Name, _minName, _maxName)
 		if err != nil {
@@ -505,6 +511,15 @@ func applyUpdate(ticket *entity.Ticket, update entity.TicketUpdate, eventStartsA
 		ticket.MaxPerTransaction = maxPerTransaction
 	}
 
+	if update.ValidOn != nil {
+		validOn, err := normalizeValidOn(*update.ValidOn, event)
+		if err != nil {
+			return err
+		}
+
+		ticket.ValidOn = validOn
+	}
+
 	saleStartsAt := ticket.SaleStartsAt
 	if update.SaleStartsAt != nil {
 		saleStartsAt = update.SaleStartsAt
@@ -515,7 +530,7 @@ func applyUpdate(ticket *entity.Ticket, update entity.TicketUpdate, eventStartsA
 		saleEndsAt = update.SaleEndsAt
 	}
 
-	saleStartsAt, saleEndsAt, err = normalizeSaleWindow(saleStartsAt, saleEndsAt, eventStartsAt)
+	saleStartsAt, saleEndsAt, err = normalizeSaleWindow(saleStartsAt, saleEndsAt, event.StartsAt)
 	if err != nil {
 		return err
 	}
@@ -570,6 +585,21 @@ func normalizeMaxPerTransaction(value *int) (int, error) {
 	}
 
 	return *value, nil
+}
+
+func normalizeValidOn(value time.Time, event entity.Event) (time.Time, error) {
+	if value.IsZero() {
+		return time.Time{}, entity.InvalidRequest("valid_on is required")
+	}
+
+	validOn := value.UTC()
+	day := time.Date(validOn.Year(), validOn.Month(), validOn.Day(), 0, 0, 0, 0, time.UTC)
+	start, end := event.AdmissionDates()
+	if day.Before(start) || day.After(end) {
+		return time.Time{}, entity.InvalidRequest("valid_on must be within the event dates")
+	}
+
+	return validOn, nil
 }
 
 func normalizeSaleWindow(startsAt, endsAt *time.Time, eventStartsAt time.Time) (*time.Time, *time.Time, error) {

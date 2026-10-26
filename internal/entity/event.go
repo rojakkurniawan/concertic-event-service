@@ -46,6 +46,24 @@ type Event struct {
 	UpdatedAt   time.Time   `json:"updated_at"   examples:"2026-01-01T00:00:00Z"`
 } // @name entity.Event
 
+// AdmissionDates returns the inclusive UTC dates covered by the event.
+// An event without an end time covers only its start date.
+func (e Event) AdmissionDates() (time.Time, time.Time) {
+	start := utcDate(e.StartsAt)
+	end := start
+
+	if e.EndsAt != nil {
+		end = utcDate(*e.EndsAt)
+	}
+
+	return start, end
+}
+
+func utcDate(value time.Time) time.Time {
+	value = value.UTC()
+	return time.Date(value.Year(), value.Month(), value.Day(), 0, 0, 0, 0, time.UTC)
+}
+
 // EventCreate contains fields required to create a draft event.
 type EventCreate struct {
 	Title       string

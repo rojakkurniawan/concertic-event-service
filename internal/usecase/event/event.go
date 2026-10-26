@@ -189,6 +189,16 @@ func (uc *UseCase) Update(ctx context.Context, organizerID, eventID string, upda
 		return entity.Event{}, err
 	}
 
+	start, end := event.AdmissionDates()
+	outside, err := uc.tickets.CountValidOnOutside(ctx, event.ID, start, end)
+	if err != nil {
+		return entity.Event{}, fmt.Errorf("event.UseCase.Update: uc.tickets.CountValidOnOutside: %w", err)
+	}
+
+	if outside > 0 {
+		return entity.Event{}, entity.InvalidRequest("event dates must include every ticket valid_on")
+	}
+
 	event.UpdatedAt = time.Now().UTC()
 
 	if err := uc.events.Update(ctx, &event); err != nil {

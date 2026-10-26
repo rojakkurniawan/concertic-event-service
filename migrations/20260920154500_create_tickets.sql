@@ -10,6 +10,7 @@ CREATE TABLE tickets (
     is_bundle BOOLEAN NOT NULL DEFAULT FALSE,
     bundle_amount INTEGER NOT NULL DEFAULT 1,
     max_per_transaction INTEGER NOT NULL DEFAULT 1,
+    valid_on TIMESTAMPTZ NOT NULL,
     sale_starts_at TIMESTAMPTZ,
     sale_ends_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),

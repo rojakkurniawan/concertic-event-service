@@ -231,7 +231,7 @@ Authorization: Bearer <access_token>
 
 Organizer hanya dapat mengelola event miliknya. Endpoint `DELETE` digunakan untuk mengarsipkan event atau jenis tiket.
 
-Harga tiket dikirim sebagai string desimal dengan paling banyak dua angka di belakang koma, misalnya `"250000.00"`. Status tiket adalah `not_started`, `on_sale`, `paused`, `sold_out`, dan `ended`. Tiket baru selalu `not_started`. `sold_out` terjadi saat stok penjualan yang sudah berjalan menjadi 0. Menambah stok pada tiket `sold_out` mengembalikannya ke `paused`. Unpublish event menjeda tiket yang sedang `on_sale`. Cancel dan complete event mengakhiri penjualan tiket.
+Harga tiket dikirim sebagai string desimal dengan paling banyak dua angka di belakang koma, misalnya `"250000.00"`. Setiap jenis tiket memiliki `valid_on` dengan format waktu yang sama seperti `sale_starts_at`, misalnya `"2026-11-20T00:00:00Z"`. Tanggal UTC dari waktu itu harus berada di antara tanggal mulai dan tanggal selesai event, dan tiket hanya berlaku pada tanggal tersebut. `sale_starts_at` dan `sale_ends_at` mengatur kapan tiket dijual, terpisah dari tanggal pemakaian. Status tiket adalah `not_started`, `on_sale`, `paused`, `sold_out`, dan `ended`. Tiket baru selalu `not_started`. `sold_out` terjadi saat stok penjualan yang sudah berjalan menjadi 0. Menambah stok pada tiket `sold_out` mengembalikannya ke `paused`. Unpublish event menjeda tiket yang sedang `on_sale`. Cancel dan complete event mengakhiri penjualan tiket. Mengubah rentang tanggal event ditolak jika ada tiket yang `valid_on`-nya jatuh di luar rentang baru.
 
 ## Health Check
 

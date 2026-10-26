@@ -24,6 +24,7 @@ type (
 		SoftDelete(ctx context.Context, id string, at time.Time) error
 		EndByEventID(ctx context.Context, eventID string, at time.Time) error
 		PauseOnSaleByEventID(ctx context.Context, eventID string, at time.Time) error
+		CountValidOnOutside(ctx context.Context, eventID string, start, end time.Time) (int64, error)
 	}
 
 	SessionRepo interface {

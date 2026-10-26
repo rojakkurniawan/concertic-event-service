@@ -57,9 +57,12 @@ components:
         stock:
           minimum: 0
           type: integer
+        valid_on:
+          type: string
       required:
       - name
       - price
+      - valid_on
       type: object
     v1.Error:
       properties:
@@ -168,6 +171,8 @@ components:
           type: integer
         updated_at:
           type: string
+        valid_on:
+          type: string
       type: object
     v1.TicketListResponse:
       properties:
@@ -237,6 +242,8 @@ components:
         stock:
           minimum: 0
           type: integer
+        valid_on:
+          type: string
       type: object
   securitySchemes:
     BearerAuth:

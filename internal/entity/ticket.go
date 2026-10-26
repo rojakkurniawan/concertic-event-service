@@ -48,6 +48,7 @@ type Ticket struct {
 	IsBundle          bool
 	BundleAmount      int
 	MaxPerTransaction int
+	ValidOn           time.Time
 	SaleStartsAt      *time.Time
 	SaleEndsAt        *time.Time
 	CreatedAt         time.Time
@@ -63,6 +64,7 @@ type TicketCreate struct {
 	IsBundle          bool
 	BundleAmount      *int
 	MaxPerTransaction *int
+	ValidOn           time.Time
 	SaleStartsAt      *time.Time
 	SaleEndsAt        *time.Time
 }
@@ -76,6 +78,7 @@ type TicketUpdate struct {
 	IsBundle          *bool
 	BundleAmount      *int
 	MaxPerTransaction *int
+	ValidOn           *time.Time
 	SaleStartsAt      *time.Time
 	SaleEndsAt        *time.Time
 }
@@ -89,6 +92,7 @@ func (u TicketUpdate) HasChanges() bool {
 		u.IsBundle != nil ||
 		u.BundleAmount != nil ||
 		u.MaxPerTransaction != nil ||
+		u.ValidOn != nil ||
 		u.SaleStartsAt != nil ||
 		u.SaleEndsAt != nil
 }

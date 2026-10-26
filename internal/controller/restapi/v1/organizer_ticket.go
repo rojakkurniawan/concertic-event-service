@@ -47,6 +47,7 @@ func (r *V1) createOrganizerTicket(ctx *gin.Context) {
 		IsBundle:          body.IsBundle,
 		BundleAmount:      body.BundleAmount,
 		MaxPerTransaction: body.MaxPerTransaction,
+		ValidOn:           body.ValidOn,
 		SaleStartsAt:      body.SaleStartsAt,
 		SaleEndsAt:        body.SaleEndsAt,
 	})
@@ -169,6 +170,7 @@ func (r *V1) updateOrganizerTicket(ctx *gin.Context) {
 		IsBundle:          body.IsBundle,
 		BundleAmount:      body.BundleAmount,
 		MaxPerTransaction: body.MaxPerTransaction,
+		ValidOn:           body.ValidOn,
 		SaleStartsAt:      body.SaleStartsAt,
 		SaleEndsAt:        body.SaleEndsAt,
 	})

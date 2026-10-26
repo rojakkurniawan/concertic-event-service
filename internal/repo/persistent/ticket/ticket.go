@@ -16,7 +16,7 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-const ticketColumns = "id, event_id, category, name, price, stock, status, is_bundle, bundle_amount, max_per_transaction, sale_starts_at, sale_ends_at, created_at, updated_at"
+const ticketColumns = "id, event_id, category, name, price, stock, status, is_bundle, bundle_amount, max_per_transaction, valid_on, sale_starts_at, sale_ends_at, created_at, updated_at"
 
 // Repo implements ticket persistence using PostgreSQL.
 type Repo struct {
@@ -31,8 +31,8 @@ func New(pg *postgres.Postgres) repo.TicketRepo {
 // Store persists a new ticket.
 func (r *Repo) Store(ctx context.Context, ticket *entity.Ticket) error {
 	query, args, err := r.Builder.Insert("tickets").
-		Columns("id", "event_id", "category", "name", "price", "stock", "status", "is_bundle", "bundle_amount", "max_per_transaction", "sale_starts_at", "sale_ends_at", "created_at", "updated_at").
-		Values(ticket.ID, ticket.EventID, ticket.Category, ticket.Name, decimalToNumeric(ticket.Price), ticket.Stock, ticket.Status, ticket.IsBundle, ticket.BundleAmount, ticket.MaxPerTransaction, ticket.SaleStartsAt, ticket.SaleEndsAt, ticket.CreatedAt, ticket.UpdatedAt).
+		Columns("id", "event_id", "category", "name", "price", "stock", "status", "is_bundle", "bundle_amount", "max_per_transaction", "valid_on", "sale_starts_at", "sale_ends_at", "created_at", "updated_at").
+		Values(ticket.ID, ticket.EventID, ticket.Category, ticket.Name, decimalToNumeric(ticket.Price), ticket.Stock, ticket.Status, ticket.IsBundle, ticket.BundleAmount, ticket.MaxPerTransaction, ticket.ValidOn, ticket.SaleStartsAt, ticket.SaleEndsAt, ticket.CreatedAt, ticket.UpdatedAt).
 		ToSql()
 	if err != nil {
 		return fmt.Errorf("ticket.Repo.Store: r.Builder.Insert.ToSql: %w", err)
@@ -147,6 +147,7 @@ func (r *Repo) Update(ctx context.Context, ticket *entity.Ticket) error {
 		Set("is_bundle", ticket.IsBundle).
 		Set("bundle_amount", ticket.BundleAmount).
 		Set("max_per_transaction", ticket.MaxPerTransaction).
+		Set("valid_on", ticket.ValidOn).
 		Set("sale_starts_at", ticket.SaleStartsAt).
 		Set("sale_ends_at", ticket.SaleEndsAt).
 		Set("updated_at", ticket.UpdatedAt).
@@ -233,6 +234,26 @@ func (r *Repo) PauseOnSaleByEventID(ctx context.Context, eventID string, at time
 	return nil
 }
 
+// CountValidOnOutside reports how many active tickets are valid outside the inclusive date range.
+func (r *Repo) CountValidOnOutside(ctx context.Context, eventID string, start, end time.Time) (int64, error) {
+	query, args, err := r.Builder.Select("COUNT(*)").
+		From("tickets").
+		Where(sq.Eq{"event_id": eventID}).
+		Where(sq.Expr("deleted_at IS NULL")).
+		Where(sq.Expr("(valid_on AT TIME ZONE 'UTC')::date < ?::date OR (valid_on AT TIME ZONE 'UTC')::date > ?::date", start.UTC().Format(time.DateOnly), end.UTC().Format(time.DateOnly))).
+		ToSql()
+	if err != nil {
+		return 0, fmt.Errorf("ticket.Repo.CountValidOnOutside: r.Builder.Select.ToSql: %w", err)
+	}
+
+	var total int64
+	if err := r.Pool.QueryRow(ctx, query, args...).Scan(&total); err != nil {
+		return 0, fmt.Errorf("ticket.Repo.CountValidOnOutside: r.Pool.QueryRow.Scan: %w", err)
+	}
+
+	return total, nil
+}
+
 type rowScanner interface {
 	Scan(dest ...any) error
 }
@@ -254,6 +275,7 @@ func scanTicket(row rowScanner) (entity.Ticket, error) {
 		&ticket.IsBundle,
 		&ticket.BundleAmount,
 		&ticket.MaxPerTransaction,
+		&ticket.ValidOn,
 		&ticket.SaleStartsAt,
 		&ticket.SaleEndsAt,
 		&ticket.CreatedAt,
@@ -269,6 +291,7 @@ func scanTicket(row rowScanner) (entity.Ticket, error) {
 	}
 
 	ticket.Price = amount
+	ticket.ValidOn = ticket.ValidOn.UTC()
 
 	return ticket, nil
 }

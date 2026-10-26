@@ -29,6 +29,7 @@ type Ticket struct {
 	IsBundle          bool       `json:"is_bundle"           examples:"false"`
 	BundleAmount      int        `json:"bundle_amount"       examples:"1"`
 	MaxPerTransaction int        `json:"max_per_transaction" examples:"4"`
+	ValidOn           time.Time  `json:"valid_on"            examples:"2026-11-20T00:00:00Z"`
 	SaleStartsAt      *time.Time `json:"sale_starts_at,omitempty" examples:"2026-06-01T00:00:00Z"`
 	SaleEndsAt        *time.Time `json:"sale_ends_at,omitempty" examples:"2026-07-01T11:00:00Z"`
 	CreatedAt         time.Time  `json:"created_at"          examples:"2026-04-20T08:00:00Z"`
@@ -47,6 +48,7 @@ func newTicket(ticket entity.Ticket) Ticket {
 		IsBundle:          ticket.IsBundle,
 		BundleAmount:      ticket.BundleAmount,
 		MaxPerTransaction: ticket.MaxPerTransaction,
+		ValidOn:           ticket.ValidOn.UTC(),
 		CreatedAt:         ticket.CreatedAt.UTC(),
 		UpdatedAt:         ticket.UpdatedAt.UTC(),
 	}

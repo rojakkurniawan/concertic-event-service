@@ -77,11 +77,15 @@
                     "stock": {
                         "minimum": 0,
                         "type": "integer"
+                    },
+                    "valid_on": {
+                        "type": "string"
                     }
                 },
                 "required": [
                     "name",
-                    "price"
+                    "price",
+                    "valid_on"
                 ],
                 "type": "object"
             },
@@ -246,6 +250,9 @@
                     },
                     "updated_at": {
                         "type": "string"
+                    },
+                    "valid_on": {
+                        "type": "string"
                     }
                 },
                 "type": "object"
@@ -344,6 +351,9 @@
                     "stock": {
                         "minimum": 0,
                         "type": "integer"
+                    },
+                    "valid_on": {
+                        "type": "string"
                     }
                 },
                 "type": "object"

@@ -11,6 +11,7 @@ type CreateTicket struct {
 	IsBundle          bool       `json:"is_bundle"           examples:"false"`
 	BundleAmount      *int       `json:"bundle_amount"       binding:"omitempty,gte=1" examples:"2"`
 	MaxPerTransaction *int       `json:"max_per_transaction" binding:"omitempty,gte=1" examples:"4"`
+	ValidOn           time.Time  `json:"valid_on"            binding:"required" examples:"2026-11-20T00:00:00Z"`
 	SaleStartsAt      *time.Time `json:"sale_starts_at"      examples:"2026-06-01T00:00:00Z"`
 	SaleEndsAt        *time.Time `json:"sale_ends_at"        examples:"2026-07-01T11:00:00Z"`
 } // @name v1.CreateTicket
@@ -24,6 +25,7 @@ type UpdateTicket struct {
 	IsBundle          *bool      `json:"is_bundle"           examples:"false"`
 	BundleAmount      *int       `json:"bundle_amount"       binding:"omitempty,gte=1" examples:"2"`
 	MaxPerTransaction *int       `json:"max_per_transaction" binding:"omitempty,gte=1" examples:"4"`
+	ValidOn           *time.Time `json:"valid_on"            examples:"2026-11-20T00:00:00Z"`
 	SaleStartsAt      *time.Time `json:"sale_starts_at"      examples:"2026-06-01T00:00:00Z"`
 	SaleEndsAt        *time.Time `json:"sale_ends_at"        examples:"2026-07-01T11:00:00Z"`
 } // @name v1.UpdateTicket
