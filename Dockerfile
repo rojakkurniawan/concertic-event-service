@@ -1,4 +1,4 @@
-FROM golang:1.26.3-alpine AS builder
+FROM golang:1.27.0-alpine AS builder
 
 WORKDIR /src
 
@@ -45,6 +45,8 @@ USER app
 ENTRYPOINT ["goose"]
 
 FROM runtime AS app
+
+RUN apk add --no-cache wget
 
 COPY --from=builder --chown=app:app /out/concertic-event-service ./concertic-event-service
 COPY --from=builder --chown=app:app /src/docs ./docs
