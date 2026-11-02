@@ -4,7 +4,7 @@ CREATE TABLE tickets (
     event_id UUID NOT NULL REFERENCES events (id),
     category VARCHAR(100),
     name VARCHAR(255) NOT NULL,
-    price NUMERIC(12, 2) NOT NULL,
+    price NUMERIC(12, 0) NOT NULL,
     stock INTEGER NOT NULL DEFAULT 0,
     status VARCHAR(50) NOT NULL DEFAULT 'not_started',
     is_bundle BOOLEAN NOT NULL DEFAULT FALSE,

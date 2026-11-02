@@ -4,7 +4,7 @@ CREATE TABLE ticket_reservations (
     order_id UUID NOT NULL,
     ticket_id UUID NOT NULL REFERENCES tickets (id),
     quantity INTEGER NOT NULL CHECK (quantity > 0),
-    price NUMERIC(12, 2) NOT NULL,
+    price NUMERIC(12, 0) NOT NULL,
     ticket_name VARCHAR(255) NOT NULL,
     valid_on TIMESTAMPTZ NOT NULL,
     status VARCHAR(50) NOT NULL CHECK (status IN ('held', 'consumed', 'released')),

@@ -30,12 +30,12 @@ type Event struct {
 	OrganizerID string     `json:"organizer_id"        examples:"550e8400-e29b-41d4-a716-446655440000"`
 	Title       string     `json:"title"               examples:"Summer Night Live"`
 	Description string     `json:"description"         examples:"An outdoor concert in Jakarta."`
-	BannerURL   *string    `json:"banner_url,omitempty" examples:"https://cdn.example/banner.jpg"`
+	BannerURL   *string    `json:"banner_url"          examples:"https://cdn.example/banner.jpg"`
 	Venue       string     `json:"venue"               examples:"Istora Senayan"`
-	City        *string    `json:"city,omitempty"      examples:"Jakarta"`
-	Province    *string    `json:"province,omitempty"  examples:"DKI Jakarta"`
+	City        *string    `json:"city"                examples:"Jakarta"`
+	Province    *string    `json:"province"            examples:"DKI Jakarta"`
 	StartsAt    time.Time  `json:"starts_at"           examples:"2026-07-01T12:00:00Z"`
-	EndsAt      *time.Time `json:"ends_at,omitempty"   examples:"2026-07-01T16:00:00Z"`
+	EndsAt      *time.Time `json:"ends_at"             examples:"2026-07-01T16:00:00Z"`
 	Status      string     `json:"status"              examples:"published"`
 	CreatedAt   time.Time  `json:"created_at"          examples:"2026-01-01T00:00:00Z"`
 	UpdatedAt   time.Time  `json:"updated_at"          examples:"2026-01-01T00:00:00Z"`

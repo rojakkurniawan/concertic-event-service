@@ -48,7 +48,7 @@ func NewReserved(reservation entity.Reservation) Reserved {
 		items = append(items, ReservedItem{
 			TicketID:   item.TicketID,
 			Quantity:   item.Quantity,
-			Price:      item.Price.StringFixed(2),
+			Price:      item.Price.String(),
 			TicketName: item.TicketName,
 			ValidOn:    item.ValidOn.UTC(),
 		})

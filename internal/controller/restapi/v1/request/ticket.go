@@ -6,7 +6,7 @@ import "time"
 type CreateTicket struct {
 	Category          *string    `json:"category"            binding:"omitempty,max=100" examples:"Regular"`
 	Name              string     `json:"name"                binding:"required,min=2,max=255" examples:"Festival"`
-	Price             string     `json:"price"               binding:"required" examples:"250000.00"`
+	Price             string     `json:"price"               binding:"required" examples:"250000"`
 	Stock             int        `json:"stock"               binding:"gte=0" examples:"500"`
 	IsBundle          bool       `json:"is_bundle"           examples:"false"`
 	BundleAmount      *int       `json:"bundle_amount"       binding:"omitempty,gte=1" examples:"2"`
@@ -20,7 +20,7 @@ type CreateTicket struct {
 type UpdateTicket struct {
 	Category          *string    `json:"category"            binding:"omitempty,max=100" examples:"Regular"`
 	Name              *string    `json:"name"                binding:"omitempty,min=2,max=255" examples:"Festival"`
-	Price             *string    `json:"price"               binding:"omitempty" examples:"250000.00"`
+	Price             *string    `json:"price"               binding:"omitempty" examples:"250000"`
 	Stock             *int       `json:"stock"               binding:"omitempty,gte=0" examples:"500"`
 	IsBundle          *bool      `json:"is_bundle"           examples:"false"`
 	BundleAmount      *int       `json:"bundle_amount"       binding:"omitempty,gte=1" examples:"2"`

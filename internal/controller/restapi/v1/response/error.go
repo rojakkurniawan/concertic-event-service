@@ -25,7 +25,7 @@ type Error struct {
 type ErrorContent struct {
 	Code    string        `json:"code"              examples:"INVALID_REQUEST"`
 	Message string        `json:"message"           examples:"invalid request body"`
-	Details []ErrorDetail `json:"details,omitempty"`
+	Details []ErrorDetail `json:"details"`
 } // @name v1.ErrorContent
 
 // ErrorDetail describes a validation failure for a request field.

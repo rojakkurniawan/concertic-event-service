@@ -21,17 +21,17 @@ type TicketListResponse struct {
 type Ticket struct {
 	ID                string     `json:"id"                  examples:"7c9e6679-7425-40de-944b-e07fc1f90ae2"`
 	EventID           string     `json:"event_id"            examples:"550e8400-e29b-41d4-a716-446655440000"`
-	Category          *string    `json:"category,omitempty"  examples:"Regular"`
+	Category          *string    `json:"category"            examples:"Regular"`
 	Name              string     `json:"name"                examples:"Festival"`
-	Price             string     `json:"price"               examples:"250000.00"`
+	Price             string     `json:"price"               examples:"250000"`
 	Stock             int        `json:"stock"               examples:"500"`
 	Status            string     `json:"status"              examples:"on_sale"`
 	IsBundle          bool       `json:"is_bundle"           examples:"false"`
 	BundleAmount      int        `json:"bundle_amount"       examples:"1"`
 	MaxPerTransaction int        `json:"max_per_transaction" examples:"4"`
 	ValidOn           time.Time  `json:"valid_on"            examples:"2026-11-20T00:00:00Z"`
-	SaleStartsAt      *time.Time `json:"sale_starts_at,omitempty" examples:"2026-06-01T00:00:00Z"`
-	SaleEndsAt        *time.Time `json:"sale_ends_at,omitempty" examples:"2026-07-01T11:00:00Z"`
+	SaleStartsAt      *time.Time `json:"sale_starts_at"      examples:"2026-06-01T00:00:00Z"`
+	SaleEndsAt        *time.Time `json:"sale_ends_at"        examples:"2026-07-01T11:00:00Z"`
 	CreatedAt         time.Time  `json:"created_at"          examples:"2026-04-20T08:00:00Z"`
 	UpdatedAt         time.Time  `json:"updated_at"          examples:"2026-06-01T00:00:00Z"`
 } // @name v1.Ticket
@@ -42,7 +42,7 @@ func newTicket(ticket entity.Ticket) Ticket {
 		EventID:           ticket.EventID,
 		Category:          ticket.Category,
 		Name:              ticket.Name,
-		Price:             ticket.Price.StringFixed(2),
+		Price:             ticket.Price.String(),
 		Stock:             ticket.Stock,
 		Status:            string(ticket.Status),
 		IsBundle:          ticket.IsBundle,

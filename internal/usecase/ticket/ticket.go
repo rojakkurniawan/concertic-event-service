@@ -25,7 +25,7 @@ const (
 	_maxLimit                 = 100
 )
 
-var maxPrice = decimal.New(999999999999, -2)
+var maxPrice = decimal.New(999999999999, 0)
 
 // UseCase implements ticket operations.
 type UseCase struct {
@@ -640,16 +640,16 @@ func parsePrice(raw string) (decimal.Decimal, error) {
 	}
 
 	if strings.ContainsAny(raw, "eE") || strings.HasPrefix(raw, "+") {
-		return decimal.Decimal{}, entity.InvalidRequest("price must be a decimal number with at most 2 fractional digits")
+		return decimal.Decimal{}, entity.InvalidRequest("price must be a non-negative whole number without fractional digits")
 	}
 
 	price, err := decimal.NewFromString(raw)
-	if err != nil || price.IsNegative() || price.Exponent() < -2 {
-		return decimal.Decimal{}, entity.InvalidRequest("price must be a decimal number with at most 2 fractional digits")
+	if err != nil || price.IsNegative() || !price.Equal(price.Truncate(0)) {
+		return decimal.Decimal{}, entity.InvalidRequest("price must be a non-negative whole number without fractional digits")
 	}
 
 	if price.GreaterThan(maxPrice) {
-		return decimal.Decimal{}, entity.InvalidRequest("price must be at most 9999999999.99")
+		return decimal.Decimal{}, entity.InvalidRequest("price must be at most 999999999999")
 	}
 
 	return price, nil
