@@ -23,8 +23,7 @@ func New(reservations repo.ReservationRepo) usecase.Reservation {
 	return &UseCase{reservations: reservations}
 }
 
-// Reserve holds stock for every item in an order.
-// The same order reserves stock only once.
+// Reserve holds stock for every item in an order. The same order reserves stock only once.
 func (uc *UseCase) Reserve(ctx context.Context, input entity.Reserve) (entity.Reservation, error) {
 	orderID, err := parseID("order_id", input.OrderID)
 	if err != nil {
@@ -96,8 +95,7 @@ func (uc *UseCase) Reserve(ctx context.Context, input entity.Reserve) (entity.Re
 	return entity.Reservation{OrderID: orderID, Items: reserved}, nil
 }
 
-// Release returns held stock for an order.
-// Releasing the same order again does not increase stock.
+// Release returns held stock for an order. Releasing the same order again does not increase stock.
 func (uc *UseCase) Release(ctx context.Context, orderID string) error {
 	orderID, err := parseID("order_id", orderID)
 	if err != nil {
@@ -137,8 +135,7 @@ func (uc *UseCase) Release(ctx context.Context, orderID string) error {
 	return usecaseError("Release", err)
 }
 
-// Consume marks a held reservation as paid without changing stock.
-// Consuming the same order again does not change stock.
+// Consume marks a held reservation as paid without changing stock. Consuming the same order again does not change stock.
 func (uc *UseCase) Consume(ctx context.Context, orderID string) error {
 	orderID, err := parseID("order_id", orderID)
 	if err != nil {

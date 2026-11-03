@@ -45,8 +45,7 @@ type TicketListQuery struct {
 	Offset  uint64
 }
 
-// ReservationView is the locked state of one order.
-// Tickets loads and locks the requested ticket rows in the same transaction.
+// ReservationView is the locked state of one order. Tickets loads and locks the requested ticket rows in the same transaction.
 type ReservationView struct {
 	Existing []entity.ReservedItem
 	Tickets  func(ids []string) (map[string]entity.ReservableTicket, error)
