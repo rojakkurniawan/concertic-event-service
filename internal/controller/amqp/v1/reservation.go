@@ -59,16 +59,3 @@ func (r *V1) consume(ctx context.Context, body []byte) (Reply, error) {
 
 	return Reply{RoutingKey: QueueConsumed, Body: response.Order{OrderID: message.OrderID}}, nil
 }
-
-func (r *V1) refund(ctx context.Context, body []byte) (Reply, error) {
-	var message request.Order
-	if err := decode(body, &message); err != nil {
-		return Reply{}, fmt.Errorf("v1.Reservation.refund: json.Unmarshal: %w", err)
-	}
-
-	if err := r.reservations.Refund(ctx, message.OrderID); err != nil {
-		return r.reservationError(message.OrderID, err, "v1.Reservation.refund")
-	}
-
-	return Reply{RoutingKey: QueueRefunded, Body: response.Order{OrderID: message.OrderID}}, nil
-}

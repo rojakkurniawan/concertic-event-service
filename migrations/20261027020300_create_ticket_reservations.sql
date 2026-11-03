@@ -6,6 +6,7 @@ CREATE TABLE ticket_reservations (
     quantity INTEGER NOT NULL CHECK (quantity > 0),
     price NUMERIC(12, 0) NOT NULL,
     ticket_name VARCHAR(255) NOT NULL,
+    event_name VARCHAR(200) NOT NULL,
     valid_on TIMESTAMPTZ NOT NULL,
     status VARCHAR(50) NOT NULL CHECK (status IN ('held', 'consumed', 'released')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),

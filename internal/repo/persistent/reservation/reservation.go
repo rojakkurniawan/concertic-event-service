@@ -82,6 +82,7 @@ func lockReservations(ctx context.Context, builder sq.StatementBuilderType, tx p
 		"quantity",
 		"price",
 		"ticket_name",
+		"event_name",
 		"valid_on",
 		"status",
 		"created_at",
@@ -116,6 +117,7 @@ func lockReservations(ctx context.Context, builder sq.StatementBuilderType, tx p
 			&item.Quantity,
 			&price,
 			&item.TicketName,
+			&item.EventName,
 			&item.ValidOn,
 			&item.Status,
 			&item.CreatedAt,
@@ -152,6 +154,7 @@ func lockTickets(ctx context.Context, builder sq.StatementBuilderType, tx pgx.Tx
 	query, args, err := builder.Select(
 		"t.id",
 		"t.name",
+		"e.title",
 		"t.price",
 		"t.stock",
 		"t.status",
@@ -188,6 +191,7 @@ func lockTickets(ctx context.Context, builder sq.StatementBuilderType, tx pgx.Tx
 		if err := rows.Scan(
 			&ticket.ID,
 			&ticket.Name,
+			&ticket.EventName,
 			&price,
 			&ticket.Stock,
 			&ticket.Status,
@@ -257,8 +261,8 @@ func writeStatus(ctx context.Context, tx pgx.Tx, item entity.ReservedItem) error
 
 func insertReservation(ctx context.Context, builder sq.StatementBuilderType, tx pgx.Tx, orderID string, item entity.ReservedItem) error {
 	query, args, err := builder.Insert("ticket_reservations").
-		Columns("id", "order_id", "ticket_id", "quantity", "price", "ticket_name", "valid_on", "status", "created_at", "updated_at").
-		Values(item.ID, orderID, item.TicketID, item.Quantity, decimalToNumeric(item.Price), item.TicketName, item.ValidOn, item.Status, item.CreatedAt, item.UpdatedAt).
+		Columns("id", "order_id", "ticket_id", "quantity", "price", "ticket_name", "event_name", "valid_on", "status", "created_at", "updated_at").
+		Values(item.ID, orderID, item.TicketID, item.Quantity, decimalToNumeric(item.Price), item.TicketName, item.EventName, item.ValidOn, item.Status, item.CreatedAt, item.UpdatedAt).
 		ToSql()
 	if err != nil {
 		return fmt.Errorf("reservation.Repo.Save: insertReservation.ToSql: %w", err)

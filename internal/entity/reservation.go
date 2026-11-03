@@ -39,6 +39,7 @@ type ReservedItem struct {
 	Quantity   int
 	Price      decimal.Decimal
 	TicketName string
+	EventName  string
 	ValidOn    time.Time
 	Status     ReservationStatus
 	CreatedAt  time.Time
@@ -49,6 +50,7 @@ type ReservedItem struct {
 type ReservableTicket struct {
 	ID                string
 	Name              string
+	EventName         string
 	Price             decimal.Decimal
 	Stock             int
 	Status            TicketStatus

@@ -18,6 +18,7 @@ type ReservedItem struct {
 	Quantity   int       `json:"quantity"`
 	Price      string    `json:"price"`
 	TicketName string    `json:"ticket_name"`
+	EventName  string    `json:"event_name"`
 	ValidOn    time.Time `json:"valid_on"`
 }
 
@@ -50,6 +51,7 @@ func NewReserved(reservation entity.Reservation) Reserved {
 			Quantity:   item.Quantity,
 			Price:      item.Price.String(),
 			TicketName: item.TicketName,
+			EventName:  item.EventName,
 			ValidOn:    item.ValidOn.UTC(),
 		})
 	}

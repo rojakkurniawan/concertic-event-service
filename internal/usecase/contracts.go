@@ -42,6 +42,5 @@ type (
 		Reserve(ctx context.Context, input entity.Reserve) (entity.Reservation, error)
 		Release(ctx context.Context, orderID string) error
 		Consume(ctx context.Context, orderID string) error
-		Refund(ctx context.Context, orderID string) error
 	}
 )

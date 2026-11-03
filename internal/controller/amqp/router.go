@@ -26,7 +26,6 @@ func NewRouter(reservations usecase.Reservation) map[string]server.Route {
 		v1.QueueReserve: {Consumer: "event-stock-reserve", Handler: adapt(handlers[v1.QueueReserve])},
 		v1.QueueRelease: {Consumer: "event-stock-release", Handler: adapt(handlers[v1.QueueRelease])},
 		v1.QueueConsume: {Consumer: "event-stock-consume", Handler: adapt(handlers[v1.QueueConsume])},
-		v1.QueueRefund:  {Consumer: "event-stock-refund", Handler: adapt(handlers[v1.QueueRefund])},
 	}
 }
 

@@ -75,6 +75,7 @@ func (uc *UseCase) Reserve(ctx context.Context, input entity.Reserve) (entity.Re
 				Quantity:   item.Quantity,
 				Price:      ticket.Price,
 				TicketName: ticket.Name,
+				EventName:  ticket.EventName,
 				ValidOn:    ticket.ValidOn.UTC(),
 				Status:     entity.ReservationStatusHeld,
 				CreatedAt:  now,
@@ -163,47 +164,6 @@ func (uc *UseCase) Consume(ctx context.Context, orderID string) error {
 	})
 
 	return usecaseError("Consume", err)
-}
-
-// Refund returns consumed stock for an order exactly once.
-// Held reservations are not refunded.
-func (uc *UseCase) Refund(ctx context.Context, orderID string) error {
-	orderID, err := parseID("order_id", orderID)
-	if err != nil {
-		return err
-	}
-
-	err = uc.reservations.Save(ctx, orderID, func(view repo.ReservationView) (repo.ReservationSave, error) {
-		consumed, err := refundable(view.Existing)
-		if err != nil || len(consumed) == 0 {
-			return repo.ReservationSave{}, err
-		}
-
-		tickets, err := view.Tickets(reservedTicketIDs(consumed))
-		if err != nil {
-			return repo.ReservationSave{}, err
-		}
-
-		now := time.Now().UTC()
-		stocks := make([]entity.TicketStock, 0, len(consumed))
-		updates := make([]entity.ReservedItem, 0, len(consumed))
-
-		for _, item := range consumed {
-			ticket, ok := tickets[item.TicketID]
-			if !ok {
-				return repo.ReservationSave{}, entity.InvalidRequest("ticket not found")
-			}
-
-			stocks = append(stocks, returnedStock(ticket, item.Quantity, now))
-			item.Status = entity.ReservationStatusReleased
-			item.UpdatedAt = now
-			updates = append(updates, item)
-		}
-
-		return repo.ReservationSave{Stocks: stocks, Updates: updates}, nil
-	})
-
-	return usecaseError("Refund", err)
 }
 
 func usecaseError(op string, err error) error {
@@ -417,34 +377,4 @@ func consumable(existing []entity.ReservedItem) ([]entity.ReservedItem, error) {
 	}
 
 	return held, nil
-}
-
-func refundable(existing []entity.ReservedItem) ([]entity.ReservedItem, error) {
-	if len(existing) == 0 {
-		return nil, entity.InvalidRequest("reservation not found")
-	}
-
-	consumed := make([]entity.ReservedItem, 0, len(existing))
-	released := 0
-
-	for _, item := range existing {
-		switch item.Status {
-		case entity.ReservationStatusConsumed:
-			consumed = append(consumed, item)
-		case entity.ReservationStatusReleased:
-			released++
-		default:
-			return nil, entity.InvalidRequest("reservation is not consumed")
-		}
-	}
-
-	if len(consumed) == 0 {
-		if released == len(existing) {
-			return nil, nil
-		}
-
-		return nil, entity.InvalidRequest("reservation is not consumed")
-	}
-
-	return consumed, nil
 }
