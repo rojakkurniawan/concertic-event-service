@@ -23,8 +23,8 @@ type Error struct {
 
 // ErrorContent contains the code, message, and optional validation details.
 type ErrorContent struct {
-	Code    string        `json:"code"              examples:"INVALID_REQUEST"`
-	Message string        `json:"message"           examples:"invalid request body"`
+	Code    string        `json:"code"    examples:"INVALID_REQUEST"`
+	Message string        `json:"message" examples:"invalid request body"`
 	Details []ErrorDetail `json:"details"`
 } // @name v1.ErrorContent
 
