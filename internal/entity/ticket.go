@@ -36,6 +36,32 @@ func (s TicketStatus) Valid() bool {
 	}
 }
 
+// EffectiveTicketStatus derives the buyer-facing status from the sale window.
+func EffectiveTicketStatus(status TicketStatus, eventPublished bool, stock int, saleStarts, saleEnds *time.Time, now time.Time) TicketStatus {
+	if status == TicketStatusPaused || status == TicketStatusEnded {
+		return status
+	}
+
+	if !eventPublished {
+		return TicketStatusNotStarted
+	}
+
+	now = now.UTC()
+	if saleEnds != nil && !now.Before(saleEnds.UTC()) {
+		return TicketStatusEnded
+	}
+
+	if saleStarts != nil && now.Before(saleStarts.UTC()) {
+		return TicketStatusNotStarted
+	}
+
+	if stock <= 0 {
+		return TicketStatusSoldOut
+	}
+
+	return TicketStatusOnSale
+}
+
 // Ticket represents one sellable ticket type for a concert event.
 type Ticket struct {
 	ID                string

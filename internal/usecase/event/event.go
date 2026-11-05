@@ -269,10 +269,6 @@ func (uc *UseCase) Unpublish(ctx context.Context, organizerID, eventID string) (
 	}
 
 	now := time.Now().UTC()
-	if err := uc.tickets.PauseOnSaleByEventID(ctx, event.ID, now); err != nil {
-		return entity.Event{}, fmt.Errorf("event.UseCase.Unpublish: uc.tickets.PauseOnSaleByEventID: %w", err)
-	}
-
 	event.Status = entity.EventStatusDraft
 	event.UpdatedAt = now
 

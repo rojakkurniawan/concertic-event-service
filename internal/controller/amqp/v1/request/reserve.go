@@ -12,7 +12,7 @@ type ReserveItem struct {
 	Quantity int    `json:"quantity"`
 }
 
-// Order identifies an order for stock.release, stock.consume, and stock.refund.
+// Order identifies an order for stock.release and stock.consume.
 type Order struct {
 	OrderID string `json:"order_id"`
 }

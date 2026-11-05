@@ -186,6 +186,7 @@ func lockTickets(ctx context.Context, builder sq.StatementBuilderType, tx pgx.Tx
 		var (
 			ticket entity.ReservableTicket
 			price  pgtype.Numeric
+			status *string
 		)
 
 		if err := rows.Scan(
@@ -194,7 +195,7 @@ func lockTickets(ctx context.Context, builder sq.StatementBuilderType, tx pgx.Tx
 			&ticket.EventName,
 			&price,
 			&ticket.Stock,
-			&ticket.Status,
+			&status,
 			&ticket.MaxPerTransaction,
 			&ticket.ValidOn,
 			&ticket.SaleStartsAt,
@@ -210,6 +211,9 @@ func lockTickets(ctx context.Context, builder sq.StatementBuilderType, tx pgx.Tx
 		}
 
 		ticket.Price = amount
+		if status != nil {
+			ticket.Status = entity.TicketStatus(*status)
+		}
 		ticket.ValidOn = ticket.ValidOn.UTC()
 		tickets[ticket.ID] = ticket
 	}
@@ -222,6 +226,11 @@ func lockTickets(ctx context.Context, builder sq.StatementBuilderType, tx pgx.Tx
 }
 
 func writeStock(ctx context.Context, tx pgx.Tx, stock entity.TicketStock) error {
+	var status any
+	if stock.Status != "" {
+		status = string(stock.Status)
+	}
+
 	commandTag, err := tx.Exec(ctx, `
 		UPDATE tickets
 		SET stock = $2,
@@ -229,7 +238,7 @@ func writeStock(ctx context.Context, tx pgx.Tx, stock entity.TicketStock) error 
 			updated_at = $4
 		WHERE id = $1
 			AND deleted_at IS NULL
-	`, stock.ID, stock.Stock, stock.Status, stock.UpdatedAt)
+	`, stock.ID, stock.Stock, status, stock.UpdatedAt)
 	if err != nil {
 		return fmt.Errorf("reservation.Repo.Save: writeStock: %w", err)
 	}

@@ -87,9 +87,11 @@ Role `organizer`:
 | GET | `/v1/organizer/events/:eventID/tickets/:ticketID` | Detail jenis tiket |
 | PATCH | `/v1/organizer/events/:eventID/tickets/:ticketID` | Mengubah jenis tiket |
 | DELETE | `/v1/organizer/events/:eventID/tickets/:ticketID` | Mengarsipkan jenis tiket |
-| POST | `/v1/organizer/events/:eventID/tickets/:ticketID/open` | Membuka penjualan tiket |
+| POST | `/v1/organizer/events/:eventID/tickets/:ticketID/open` | Membuka lagi tiket yang dijeda |
 | POST | `/v1/organizer/events/:eventID/tickets/:ticketID/pause` | Menjeda penjualan tiket |
-| POST | `/v1/organizer/events/:eventID/tickets/:ticketID/end` | Mengakhiri penjualan tiket |
+| POST | `/v1/organizer/events/:eventID/tickets/:ticketID/end` | Menutup penjualan lebih awal |
+
+Database tiket menyimpan `null`, `paused`, atau `ended`. Response menghitung `not_started`, `on_sale`, `sold_out`, dan `ended` dari jadwal dan stok. `paused` dan `ended` di database tidak ditimpa jadwal.
 
 ## RabbitMQ
 

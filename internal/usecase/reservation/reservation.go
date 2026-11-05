@@ -238,7 +238,25 @@ func reservedTicketIDs(items []entity.ReservedItem) []string {
 }
 
 func reservable(ticket entity.ReservableTicket, quantity int, now time.Time) error {
-	if ticket.EventStatus != entity.EventStatusPublished || ticket.Status != entity.TicketStatusOnSale {
+	status := entity.EffectiveTicketStatus(
+		ticket.Status,
+		ticket.EventStatus == entity.EventStatusPublished,
+		ticket.Stock,
+		ticket.SaleStartsAt,
+		ticket.SaleEndsAt,
+		now,
+	)
+	switch status {
+	case entity.TicketStatusOnSale:
+	case entity.TicketStatusSoldOut:
+		return entity.InvalidRequest("ticket is sold out")
+	case entity.TicketStatusNotStarted:
+		return entity.InvalidRequest("sale has not started")
+	case entity.TicketStatusEnded:
+		return entity.InvalidRequest("sale has ended")
+	case entity.TicketStatusPaused:
+		return entity.InvalidRequest("ticket sale is paused")
+	default:
 		return entity.InvalidRequest("ticket is not on sale")
 	}
 
@@ -267,29 +285,19 @@ func heldStock(ticket entity.ReservableTicket, quantity int, now time.Time) (ent
 	}
 
 	stock := ticket.Stock - quantity
-	status := ticket.Status
-	if stock == 0 {
-		status = entity.TicketStatusSoldOut
-	}
-
 	return entity.TicketStock{
 		ID:        ticket.ID,
 		Stock:     stock,
-		Status:    status,
+		Status:    ticket.Status,
 		UpdatedAt: now,
 	}, nil
 }
 
 func returnedStock(ticket entity.ReservableTicket, quantity int, now time.Time) entity.TicketStock {
-	status := ticket.Status
-	if status == entity.TicketStatusSoldOut {
-		status = entity.TicketStatusPaused
-	}
-
 	return entity.TicketStock{
 		ID:        ticket.ID,
 		Stock:     ticket.Stock + quantity,
-		Status:    status,
+		Status:    ticket.Status,
 		UpdatedAt: now,
 	}
 }

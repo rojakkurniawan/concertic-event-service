@@ -32,7 +32,7 @@ func New(pg *postgres.Postgres) repo.TicketRepo {
 func (r *Repo) Store(ctx context.Context, ticket *entity.Ticket) error {
 	query, args, err := r.Builder.Insert("tickets").
 		Columns("id", "event_id", "category", "name", "price", "stock", "status", "is_bundle", "bundle_amount", "max_per_transaction", "valid_on", "sale_starts_at", "sale_ends_at", "created_at", "updated_at").
-		Values(ticket.ID, ticket.EventID, ticket.Category, ticket.Name, decimalToNumeric(ticket.Price), ticket.Stock, ticket.Status, ticket.IsBundle, ticket.BundleAmount, ticket.MaxPerTransaction, ticket.ValidOn, ticket.SaleStartsAt, ticket.SaleEndsAt, ticket.CreatedAt, ticket.UpdatedAt).
+		Values(ticket.ID, ticket.EventID, ticket.Category, ticket.Name, decimalToNumeric(ticket.Price), ticket.Stock, storedStatus(ticket.Status), ticket.IsBundle, ticket.BundleAmount, ticket.MaxPerTransaction, ticket.ValidOn, ticket.SaleStartsAt, ticket.SaleEndsAt, ticket.CreatedAt, ticket.UpdatedAt).
 		ToSql()
 	if err != nil {
 		return fmt.Errorf("ticket.Repo.Store: r.Builder.Insert.ToSql: %w", err)
@@ -80,7 +80,7 @@ func (r *Repo) List(ctx context.Context, query repo.TicketListQuery) ([]entity.T
 	}
 
 	if query.Status != "" {
-		filters = append(filters, sq.Eq{"status": query.Status})
+		filters = append(filters, statusFilter(query))
 	}
 
 	if query.Search != "" {
@@ -143,7 +143,7 @@ func (r *Repo) Update(ctx context.Context, ticket *entity.Ticket) error {
 		Set("name", ticket.Name).
 		Set("price", decimalToNumeric(ticket.Price)).
 		Set("stock", ticket.Stock).
-		Set("status", ticket.Status).
+		Set("status", storedStatus(ticket.Status)).
 		Set("is_bundle", ticket.IsBundle).
 		Set("bundle_amount", ticket.BundleAmount).
 		Set("max_per_transaction", ticket.MaxPerTransaction).
@@ -220,7 +220,7 @@ func (r *Repo) PauseOnSaleByEventID(ctx context.Context, eventID string, at time
 		Set("status", entity.TicketStatusPaused).
 		Set("updated_at", at).
 		Where(sq.Eq{"event_id": eventID}).
-		Where(sq.Eq{"status": entity.TicketStatusOnSale}).
+		Where(onSaleNow(at)).
 		Where(sq.Expr("deleted_at IS NULL")).
 		ToSql()
 	if err != nil {
@@ -260,8 +260,9 @@ type rowScanner interface {
 
 func scanTicket(row rowScanner) (entity.Ticket, error) {
 	var (
-		ticket entity.Ticket
-		price  pgtype.Numeric
+		ticket   entity.Ticket
+		price    pgtype.Numeric
+		status   *string
 	)
 
 	err := row.Scan(
@@ -271,7 +272,7 @@ func scanTicket(row rowScanner) (entity.Ticket, error) {
 		&ticket.Name,
 		&price,
 		&ticket.Stock,
-		&ticket.Status,
+		&status,
 		&ticket.IsBundle,
 		&ticket.BundleAmount,
 		&ticket.MaxPerTransaction,
@@ -283,6 +284,10 @@ func scanTicket(row rowScanner) (entity.Ticket, error) {
 	)
 	if err != nil {
 		return entity.Ticket{}, err
+	}
+
+	if status != nil {
+		ticket.Status = entity.TicketStatus(*status)
 	}
 
 	amount, err := numericToDecimal(price)
@@ -302,6 +307,65 @@ func numericToDecimal(value pgtype.Numeric) (decimal.Decimal, error) {
 	}
 
 	return decimal.NewFromBigInt(value.Int, value.Exp), nil
+}
+
+func storedStatus(status entity.TicketStatus) any {
+	if status == "" || status == entity.TicketStatusNotStarted || status == entity.TicketStatusOnSale || status == entity.TicketStatusSoldOut {
+		return nil
+	}
+
+	return status
+}
+
+func statusFilter(query repo.TicketListQuery) sq.Sqlizer {
+	if !query.EventPublished {
+		return sq.Eq{"status": query.Status}
+	}
+
+	inWindow := sq.And{
+		sq.Expr("status IS NULL"),
+		sq.Gt{"stock": 0},
+		sq.Or{sq.Expr("sale_starts_at IS NULL"), sq.LtOrEq{"sale_starts_at": query.Now}},
+		sq.Or{sq.Expr("sale_ends_at IS NULL"), sq.Gt{"sale_ends_at": query.Now}},
+	}
+	endedBySchedule := sq.And{
+		sq.Expr("status IS NULL"),
+		sq.Expr("sale_ends_at IS NOT NULL"),
+		sq.LtOrEq{"sale_ends_at": query.Now},
+	}
+	soldOutBySchedule := sq.And{
+		sq.Expr("status IS NULL"),
+		sq.LtOrEq{"stock": 0},
+		sq.Or{sq.Expr("sale_starts_at IS NULL"), sq.LtOrEq{"sale_starts_at": query.Now}},
+		sq.Or{sq.Expr("sale_ends_at IS NULL"), sq.Gt{"sale_ends_at": query.Now}},
+	}
+
+	switch query.Status {
+	case entity.TicketStatusOnSale:
+		return inWindow
+	case entity.TicketStatusNotStarted:
+		return sq.And{
+			sq.Expr("status IS NULL"),
+			sq.Expr("sale_starts_at IS NOT NULL"),
+			sq.Gt{"sale_starts_at": query.Now},
+			sq.Or{sq.Expr("sale_ends_at IS NULL"), sq.Gt{"sale_ends_at": query.Now}},
+		}
+	case entity.TicketStatusEnded:
+		return sq.Or{sq.Eq{"status": entity.TicketStatusEnded}, endedBySchedule}
+	case entity.TicketStatusSoldOut:
+		return sq.Or{sq.Eq{"status": entity.TicketStatusSoldOut}, soldOutBySchedule}
+	default:
+		return sq.Eq{"status": query.Status}
+	}
+}
+
+func onSaleNow(at time.Time) sq.Sqlizer {
+	return sq.And{
+		sq.Expr("status IS NULL"),
+		sq.Gt{"stock": 0},
+		sq.Or{sq.Expr("sale_starts_at IS NULL"), sq.LtOrEq{"sale_starts_at": at}},
+		sq.Or{sq.Expr("sale_ends_at IS NULL"), sq.Gt{"sale_ends_at": at}},
+	}
 }
 
 func decimalToNumeric(value decimal.Decimal) pgtype.Numeric {

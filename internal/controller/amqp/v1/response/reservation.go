@@ -28,7 +28,7 @@ type Rejected struct {
 	Reason  string `json:"reason"`
 }
 
-// Order identifies an order in stock.released, stock.consumed, and stock.refunded replies.
+// Order identifies an order in stock.released and stock.consumed replies.
 type Order struct {
 	OrderID string `json:"order_id"`
 }

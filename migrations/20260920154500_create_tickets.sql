@@ -6,7 +6,7 @@ CREATE TABLE tickets (
     name VARCHAR(255) NOT NULL,
     price NUMERIC(12, 0) NOT NULL,
     stock INTEGER NOT NULL DEFAULT 0,
-    status VARCHAR(50) NOT NULL DEFAULT 'not_started',
+    status VARCHAR(50) CHECK (status IS NULL OR status IN ('paused', 'ended')),
     is_bundle BOOLEAN NOT NULL DEFAULT FALSE,
     bundle_amount INTEGER NOT NULL DEFAULT 1,
     max_per_transaction INTEGER NOT NULL DEFAULT 1,

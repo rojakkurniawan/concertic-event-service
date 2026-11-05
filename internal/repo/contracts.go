@@ -38,11 +38,13 @@ type (
 
 // TicketListQuery contains persistence filters for ticket collections.
 type TicketListQuery struct {
-	EventID string
-	Status  entity.TicketStatus
-	Search  string
-	Limit   uint64
-	Offset  uint64
+	EventID        string
+	Status         entity.TicketStatus
+	Search         string
+	Limit          uint64
+	Offset         uint64
+	Now            time.Time
+	EventPublished bool
 }
 
 // ReservationView is the locked state of one order. Tickets loads and locks the requested ticket rows in the same transaction.

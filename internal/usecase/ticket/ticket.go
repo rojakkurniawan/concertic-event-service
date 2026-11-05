@@ -100,7 +100,7 @@ func (uc *UseCase) Create(ctx context.Context, organizerID, eventID string, inpu
 		Name:              name,
 		Price:             price,
 		Stock:             input.Stock,
-		Status:            entity.TicketStatusNotStarted,
+		Status:            "",
 		IsBundle:          isBundle,
 		BundleAmount:      bundleAmount,
 		MaxPerTransaction: maxPerTransaction,
@@ -120,7 +120,8 @@ func (uc *UseCase) Create(ctx context.Context, organizerID, eventID string, inpu
 
 // GetPublic returns a ticket for an event that is visible in the catalog.
 func (uc *UseCase) GetPublic(ctx context.Context, eventID, ticketID string) (entity.Ticket, error) {
-	if _, err := uc.publicEvent(ctx, eventID); err != nil {
+	event, err := uc.publicEvent(ctx, eventID)
+	if err != nil {
 		return entity.Ticket{}, err
 	}
 
@@ -129,7 +130,7 @@ func (uc *UseCase) GetPublic(ctx context.Context, eventID, ticketID string) (ent
 		return entity.Ticket{}, err
 	}
 
-	return ticket, nil
+	return presentTicket(ticket, event), nil
 }
 
 // ListPublic returns tickets for an event that is visible in the catalog.
@@ -139,12 +140,13 @@ func (uc *UseCase) ListPublic(ctx context.Context, eventID string, query entity.
 		return entity.TicketList{}, err
 	}
 
-	return uc.list(ctx, event.ID, query)
+	return uc.list(ctx, event, query)
 }
 
 // GetOwned returns a ticket on an event owned by the organizer.
 func (uc *UseCase) GetOwned(ctx context.Context, organizerID, eventID, ticketID string) (entity.Ticket, error) {
-	if _, err := uc.ownedEvent(ctx, organizerID, eventID); err != nil {
+	event, err := uc.ownedEvent(ctx, organizerID, eventID)
+	if err != nil {
 		return entity.Ticket{}, err
 	}
 
@@ -153,7 +155,7 @@ func (uc *UseCase) GetOwned(ctx context.Context, organizerID, eventID, ticketID 
 		return entity.Ticket{}, err
 	}
 
-	return ticket, nil
+	return presentTicket(ticket, event), nil
 }
 
 // ListOwned returns tickets on an event owned by the organizer.
@@ -163,7 +165,7 @@ func (uc *UseCase) ListOwned(ctx context.Context, organizerID, eventID string, q
 		return entity.TicketList{}, err
 	}
 
-	return uc.list(ctx, event.ID, query)
+	return uc.list(ctx, event, query)
 }
 
 // Update applies field changes to a ticket that is still manageable.
@@ -194,7 +196,6 @@ func (uc *UseCase) Update(ctx context.Context, organizerID, eventID, ticketID st
 		return entity.Ticket{}, err
 	}
 
-	syncStockStatus(&ticket)
 	ticket.UpdatedAt = time.Now().UTC()
 
 	if err := uc.tickets.Update(ctx, &ticket); err != nil {
@@ -228,7 +229,7 @@ func (uc *UseCase) Open(ctx context.Context, organizerID, eventID, ticketID stri
 	}
 
 	switch ticket.Status {
-	case entity.TicketStatusNotStarted, entity.TicketStatusPaused, entity.TicketStatusSoldOut:
+	case "", entity.TicketStatusNotStarted, entity.TicketStatusPaused:
 	default:
 		return entity.Ticket{}, entity.InvalidRequest("ended tickets cannot go on sale")
 	}
@@ -246,7 +247,7 @@ func (uc *UseCase) Open(ctx context.Context, organizerID, eventID, ticketID stri
 		return entity.Ticket{}, entity.InvalidRequest("sale window has ended")
 	}
 
-	ticket.Status = entity.TicketStatusOnSale
+	ticket.Status = ""
 	ticket.UpdatedAt = now
 
 	if err := uc.save(ctx, &ticket, "Open"); err != nil {
@@ -271,7 +272,7 @@ func (uc *UseCase) Pause(ctx context.Context, organizerID, eventID, ticketID str
 		return ticket, nil
 	}
 
-	if ticket.Status != entity.TicketStatusOnSale {
+	if presentTicket(ticket, event).Status != entity.TicketStatusOnSale {
 		return entity.Ticket{}, entity.InvalidRequest("only tickets on sale can be paused")
 	}
 
@@ -354,20 +355,23 @@ func (uc *UseCase) managedTicket(ctx context.Context, organizerID, eventID, tick
 	return event, ticket, nil
 }
 
-func (uc *UseCase) list(ctx context.Context, eventID string, query entity.TicketListQuery) (entity.TicketList, error) {
+func (uc *UseCase) list(ctx context.Context, event entity.Event, query entity.TicketListQuery) (entity.TicketList, error) {
 	if query.Status != "" && !query.Status.Valid() {
 		return entity.TicketList{}, entity.InvalidRequest("status is invalid")
 	}
 
 	page, limit := normalizePage(query.Page, query.Limit)
 	offset := uint64((page - 1) * limit)
+	now := time.Now().UTC()
 
 	items, total, err := uc.tickets.List(ctx, repo.TicketListQuery{
-		EventID: eventID,
-		Status:  query.Status,
-		Search:  strings.TrimSpace(query.Search),
-		Limit:   uint64(limit),
-		Offset:  offset,
+		EventID:        event.ID,
+		Status:         query.Status,
+		Search:         strings.TrimSpace(query.Search),
+		Limit:          uint64(limit),
+		Offset:         offset,
+		Now:            now,
+		EventPublished: event.Status == entity.EventStatusPublished,
 	})
 	if err != nil {
 		return entity.TicketList{}, fmt.Errorf("ticket.UseCase.list: uc.tickets.List: %w", err)
@@ -377,12 +381,28 @@ func (uc *UseCase) list(ctx context.Context, eventID string, query entity.Ticket
 		items = []entity.Ticket{}
 	}
 
+	for i := range items {
+		items[i] = presentTicket(items[i], event)
+	}
+
 	return entity.TicketList{
 		Items: items,
 		Page:  page,
 		Limit: limit,
 		Total: total,
 	}, nil
+}
+
+func presentTicket(ticket entity.Ticket, event entity.Event) entity.Ticket {
+	ticket.Status = entity.EffectiveTicketStatus(
+		ticket.Status,
+		event.Status == entity.EventStatusPublished,
+		ticket.Stock,
+		ticket.SaleStartsAt,
+		ticket.SaleEndsAt,
+		time.Now().UTC(),
+	)
+	return ticket
 }
 
 func (uc *UseCase) publicEvent(ctx context.Context, eventID string) (entity.Event, error) {
@@ -539,19 +559,6 @@ func applyUpdate(ticket *entity.Ticket, update entity.TicketUpdate, event entity
 	ticket.SaleEndsAt = saleEndsAt
 
 	return nil
-}
-
-func syncStockStatus(ticket *entity.Ticket) {
-	switch ticket.Status {
-	case entity.TicketStatusOnSale, entity.TicketStatusPaused:
-		if ticket.Stock == 0 {
-			ticket.Status = entity.TicketStatusSoldOut
-		}
-	case entity.TicketStatusSoldOut:
-		if ticket.Stock > 0 {
-			ticket.Status = entity.TicketStatusPaused
-		}
-	}
 }
 
 func editableEvent(event entity.Event) error {
