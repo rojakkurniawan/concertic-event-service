@@ -115,7 +115,7 @@ func (uc *UseCase) Create(ctx context.Context, organizerID, eventID string, inpu
 		return entity.Ticket{}, fmt.Errorf("ticket.UseCase.Create: uc.tickets.Store: %w", err)
 	}
 
-	return ticket, nil
+	return presentTicket(ticket, event), nil
 }
 
 // GetPublic returns a ticket for an event that is visible in the catalog.
@@ -206,7 +206,7 @@ func (uc *UseCase) Update(ctx context.Context, organizerID, eventID, ticketID st
 		return entity.Ticket{}, fmt.Errorf("ticket.UseCase.Update: uc.tickets.Update: %w", err)
 	}
 
-	return ticket, nil
+	return presentTicket(ticket, event), nil
 }
 
 // Open puts a ticket on sale.
@@ -217,7 +217,7 @@ func (uc *UseCase) Open(ctx context.Context, organizerID, eventID, ticketID stri
 	}
 
 	if ticket.Status == entity.TicketStatusOnSale {
-		return ticket, nil
+		return presentTicket(ticket, event), nil
 	}
 
 	if event.Status != entity.EventStatusPublished {
@@ -254,7 +254,7 @@ func (uc *UseCase) Open(ctx context.Context, organizerID, eventID, ticketID stri
 		return entity.Ticket{}, err
 	}
 
-	return ticket, nil
+	return presentTicket(ticket, event), nil
 }
 
 // Pause holds an on-sale ticket.
@@ -269,7 +269,7 @@ func (uc *UseCase) Pause(ctx context.Context, organizerID, eventID, ticketID str
 	}
 
 	if ticket.Status == entity.TicketStatusPaused {
-		return ticket, nil
+		return presentTicket(ticket, event), nil
 	}
 
 	if presentTicket(ticket, event).Status != entity.TicketStatusOnSale {
@@ -283,18 +283,18 @@ func (uc *UseCase) Pause(ctx context.Context, organizerID, eventID, ticketID str
 		return entity.Ticket{}, err
 	}
 
-	return ticket, nil
+	return presentTicket(ticket, event), nil
 }
 
 // End closes a ticket sale. Remaining stock is left unchanged.
 func (uc *UseCase) End(ctx context.Context, organizerID, eventID, ticketID string) (entity.Ticket, error) {
-	_, ticket, err := uc.managedTicket(ctx, organizerID, eventID, ticketID)
+	event, ticket, err := uc.managedTicket(ctx, organizerID, eventID, ticketID)
 	if err != nil {
 		return entity.Ticket{}, err
 	}
 
 	if ticket.Status == entity.TicketStatusEnded {
-		return ticket, nil
+		return presentTicket(ticket, event), nil
 	}
 
 	ticket.Status = entity.TicketStatusEnded
@@ -304,7 +304,7 @@ func (uc *UseCase) End(ctx context.Context, organizerID, eventID, ticketID strin
 		return entity.Ticket{}, err
 	}
 
-	return ticket, nil
+	return presentTicket(ticket, event), nil
 }
 
 // Delete archives a ticket owned by the organizer.
