@@ -65,31 +65,28 @@ Publik:
 | Method | Path | Keterangan |
 | --- | --- | --- |
 | GET | `/v1/events` | Katalog event, dengan pencarian, filter kota, dan pagination |
-| GET | `/v1/events/:eventID` | Detail satu event |
-| GET | `/v1/events/:eventID/tickets` | Katalog tiket pada event |
-| GET | `/v1/events/:eventID/tickets/:ticketID` | Detail satu jenis tiket |
+| GET | `/v1/events/:eventID` | Detail event yang terbit, atau yang belum terbit jika pemanggil adalah pemilik |
+| GET | `/v1/events/:eventID/tickets` | Tiket event yang terbit, atau milik pemilik |
+| GET | `/v1/events/:eventID/tickets/:ticketID` | Detail tiket yang terbit, atau milik pemilik |
 
 Role `organizer`:
 
 | Method | Path | Keterangan |
 | --- | --- | --- |
-| POST | `/v1/organizer/events` | Membuat event berstatus draft |
-| GET | `/v1/organizer/events` | Daftar event milik organizer |
-| GET | `/v1/organizer/events/:eventID` | Detail event milik organizer |
-| PATCH | `/v1/organizer/events/:eventID` | Mengubah event |
-| DELETE | `/v1/organizer/events/:eventID` | Mengarsipkan event |
-| POST | `/v1/organizer/events/:eventID/publish` | Mempublikasikan event |
-| POST | `/v1/organizer/events/:eventID/unpublish` | Menarik event dari katalog |
-| POST | `/v1/organizer/events/:eventID/cancel` | Membatalkan event |
-| POST | `/v1/organizer/events/:eventID/complete` | Menandai event selesai |
-| POST | `/v1/organizer/events/:eventID/tickets` | Membuat jenis tiket |
-| GET | `/v1/organizer/events/:eventID/tickets` | Daftar jenis tiket pada event |
-| GET | `/v1/organizer/events/:eventID/tickets/:ticketID` | Detail jenis tiket |
-| PATCH | `/v1/organizer/events/:eventID/tickets/:ticketID` | Mengubah jenis tiket |
-| DELETE | `/v1/organizer/events/:eventID/tickets/:ticketID` | Mengarsipkan jenis tiket |
-| POST | `/v1/organizer/events/:eventID/tickets/:ticketID/open` | Membuka lagi tiket yang dijeda |
-| POST | `/v1/organizer/events/:eventID/tickets/:ticketID/pause` | Menjeda penjualan tiket |
-| POST | `/v1/organizer/events/:eventID/tickets/:ticketID/end` | Menutup penjualan lebih awal |
+| POST | `/v1/events` | Membuat event berstatus draft |
+| GET | `/v1/events/organizer` | Daftar event milik organizer |
+| PATCH | `/v1/events/:eventID` | Mengubah event |
+| DELETE | `/v1/events/:eventID` | Mengarsipkan event |
+| POST | `/v1/events/:eventID/publish` | Mempublikasikan event |
+| POST | `/v1/events/:eventID/unpublish` | Menarik event dari katalog |
+| POST | `/v1/events/:eventID/cancel` | Membatalkan event |
+| POST | `/v1/events/:eventID/complete` | Menandai event selesai |
+| POST | `/v1/events/:eventID/tickets` | Membuat jenis tiket |
+| PATCH | `/v1/events/:eventID/tickets/:ticketID` | Mengubah jenis tiket |
+| DELETE | `/v1/events/:eventID/tickets/:ticketID` | Mengarsipkan jenis tiket |
+| POST | `/v1/events/:eventID/tickets/:ticketID/open` | Membuka lagi tiket yang dijeda |
+| POST | `/v1/events/:eventID/tickets/:ticketID/pause` | Menjeda penjualan tiket |
+| POST | `/v1/events/:eventID/tickets/:ticketID/end` | Menutup penjualan lebih awal |
 
 Database tiket menyimpan `null`, `paused`, atau `ended`. Response menghitung `not_started`, `on_sale`, `sold_out`, dan `ended` dari jadwal dan stok. `paused` dan `ended` di database tidak ditimpa jadwal.
 

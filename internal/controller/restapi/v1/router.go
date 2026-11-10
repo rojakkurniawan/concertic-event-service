@@ -19,19 +19,19 @@ func NewRoutes(apiV1Group *gin.RouterGroup, event usecase.Event, ticket usecase.
 	}
 
 	publicEvents := apiV1Group.Group("/events")
+	publicEvents.GET("", r.listEvents)
+	visible := publicEvents.Group("", middleware.OptionalAuth(jwtManager, sessionRepo))
 	{
-		publicEvents.GET("", r.listEvents)
-		publicEvents.GET("/:eventID", r.getEventByID)
-		publicEvents.GET("/:eventID/tickets", r.listEventTickets)
-		publicEvents.GET("/:eventID/tickets/:ticketID", r.getEventTicket)
+		visible.GET("/:eventID", r.getEventByID)
+		visible.GET("/:eventID/tickets", r.listEventTickets)
+		visible.GET("/:eventID/tickets/:ticketID", r.getEventTicket)
 	}
 
 	protected := apiV1Group.Group("", middleware.Auth(jwtManager, sessionRepo))
-	organizerEvents := protected.Group("/organizer/events", middleware.RequireRoles(entity.RoleOrganizer))
+	organizerEvents := protected.Group("/events", middleware.RequireRoles(entity.RoleOrganizer))
 	{
 		organizerEvents.POST("", r.createEvent)
-		organizerEvents.GET("", r.listOrganizerEvents)
-		organizerEvents.GET("/:eventID", r.getOrganizerEvent)
+		organizerEvents.GET("/organizer", r.listOrganizerEvents)
 		organizerEvents.PATCH("/:eventID", r.updateOrganizerEvent)
 		organizerEvents.DELETE("/:eventID", r.deleteOrganizerEvent)
 		organizerEvents.POST("/:eventID/publish", r.publishOrganizerEvent)
@@ -39,8 +39,6 @@ func NewRoutes(apiV1Group *gin.RouterGroup, event usecase.Event, ticket usecase.
 		organizerEvents.POST("/:eventID/cancel", r.cancelOrganizerEvent)
 		organizerEvents.POST("/:eventID/complete", r.completeOrganizerEvent)
 		organizerEvents.POST("/:eventID/tickets", r.createOrganizerTicket)
-		organizerEvents.GET("/:eventID/tickets", r.listOrganizerTickets)
-		organizerEvents.GET("/:eventID/tickets/:ticketID", r.getOrganizerTicket)
 		organizerEvents.PATCH("/:eventID/tickets/:ticketID", r.updateOrganizerTicket)
 		organizerEvents.DELETE("/:eventID/tickets/:ticketID", r.deleteOrganizerTicket)
 		organizerEvents.POST("/:eventID/tickets/:ticketID/open", r.openOrganizerTicket)

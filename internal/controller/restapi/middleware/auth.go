@@ -25,6 +25,18 @@ type TokenBlacklist interface {
 	IsBlacklisted(ctx context.Context, sessionID string) (bool, error)
 }
 
+// OptionalAuth stores a Bearer identity when the header is present and leaves a missing header anonymous.
+func OptionalAuth(tokenVerifier AccessTokenVerifier, tokenBlacklist TokenBlacklist) gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		if strings.TrimSpace(ctx.GetHeader("Authorization")) == "" {
+			ctx.Next()
+			return
+		}
+
+		Auth(tokenVerifier, tokenBlacklist)(ctx)
+	}
+}
+
 // Auth validates a Bearer access token and stores its identity.
 func Auth(tokenVerifier AccessTokenVerifier, tokenBlacklist TokenBlacklist) gin.HandlerFunc {
 	return func(ctx *gin.Context) {

@@ -1,10 +1,12 @@
 package v1
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"github.com/rojakkurniawan/concertic-event-service/internal/controller/restapi/middleware"
 	"github.com/rojakkurniawan/concertic-event-service/internal/controller/restapi/v1/request"
 	"github.com/rojakkurniawan/concertic-event-service/internal/controller/restapi/v1/response"
 	"github.com/rojakkurniawan/concertic-event-service/internal/entity"
@@ -45,7 +47,7 @@ func (r *V1) listEvents(ctx *gin.Context) {
 }
 
 // @Summary     Get event by ID
-// @Description Get a concert event from the public catalog
+// @Description Get a published event, or an unpublished event when the caller owns it
 // @ID          get-event
 // @Tags        Event
 // @Produce     json
@@ -60,6 +62,18 @@ func (r *V1) getEventByID(ctx *gin.Context) {
 	if err := uuid.Validate(eventID); err != nil {
 		errorResponse(ctx, http.StatusBadRequest, response.CodeInvalidRequest, "invalid event ID")
 		return
+	}
+
+	if identity, ok := middleware.GetIdentity(ctx); ok && entity.Role(identity.Role) == entity.RoleOrganizer {
+		event, err := r.event.GetOwned(ctx.Request.Context(), identity.UserID, eventID)
+		if err == nil {
+			ctx.JSON(http.StatusOK, response.NewEventResponse(event))
+			return
+		}
+		if !errors.Is(err, entity.ErrEventNotFound) {
+			r.handleEventError(ctx, err, "v1.V1.getEventByID: r.event.GetOwned")
+			return
+		}
 	}
 
 	event, err := r.event.GetPublicByID(ctx.Request.Context(), eventID)

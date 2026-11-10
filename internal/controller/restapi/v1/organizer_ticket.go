@@ -26,7 +26,7 @@ import (
 // @Failure     404 {object} response.Error
 // @Failure     500 {object} response.Error
 // @Security    BearerAuth
-// @Router      /organizer/events/{eventID}/tickets [post]
+// @Router      /events/{eventID}/tickets [post]
 func (r *V1) createOrganizerTicket(ctx *gin.Context) {
 	identity, eventID, ok := organizerEventID(ctx)
 	if !ok {
@@ -76,7 +76,7 @@ func (r *V1) createOrganizerTicket(ctx *gin.Context) {
 // @Failure     404 {object} response.Error
 // @Failure     500 {object} response.Error
 // @Security    BearerAuth
-// @Router      /organizer/events/{eventID}/tickets [get]
+// @Router      /events/{eventID}/tickets [get]
 func (r *V1) listOrganizerTickets(ctx *gin.Context) {
 	identity, eventID, ok := organizerEventID(ctx)
 	if !ok {
@@ -117,7 +117,7 @@ func (r *V1) listOrganizerTickets(ctx *gin.Context) {
 // @Failure     404 {object} response.Error
 // @Failure     500 {object} response.Error
 // @Security    BearerAuth
-// @Router      /organizer/events/{eventID}/tickets/{ticketID} [get]
+// @Router      /events/{eventID}/tickets/{ticketID} [get]
 func (r *V1) getOrganizerTicket(ctx *gin.Context) {
 	identity, eventID, ticketID, ok := organizerTicketIDs(ctx)
 	if !ok {
@@ -149,7 +149,7 @@ func (r *V1) getOrganizerTicket(ctx *gin.Context) {
 // @Failure     404 {object} response.Error
 // @Failure     500 {object} response.Error
 // @Security    BearerAuth
-// @Router      /organizer/events/{eventID}/tickets/{ticketID} [patch]
+// @Router      /events/{eventID}/tickets/{ticketID} [patch]
 func (r *V1) updateOrganizerTicket(ctx *gin.Context) {
 	identity, eventID, ticketID, ok := organizerTicketIDs(ctx)
 	if !ok {
@@ -195,7 +195,7 @@ func (r *V1) updateOrganizerTicket(ctx *gin.Context) {
 // @Failure     404 {object} response.Error
 // @Failure     500 {object} response.Error
 // @Security    BearerAuth
-// @Router      /organizer/events/{eventID}/tickets/{ticketID} [delete]
+// @Router      /events/{eventID}/tickets/{ticketID} [delete]
 func (r *V1) deleteOrganizerTicket(ctx *gin.Context) {
 	identity, eventID, ticketID, ok := organizerTicketIDs(ctx)
 	if !ok {
@@ -224,7 +224,7 @@ func (r *V1) deleteOrganizerTicket(ctx *gin.Context) {
 // @Failure     404 {object} response.Error
 // @Failure     500 {object} response.Error
 // @Security    BearerAuth
-// @Router      /organizer/events/{eventID}/tickets/{ticketID}/open [post]
+// @Router      /events/{eventID}/tickets/{ticketID}/open [post]
 func (r *V1) openOrganizerTicket(ctx *gin.Context) {
 	identity, eventID, ticketID, ok := organizerTicketIDs(ctx)
 	if !ok {
@@ -254,7 +254,7 @@ func (r *V1) openOrganizerTicket(ctx *gin.Context) {
 // @Failure     404 {object} response.Error
 // @Failure     500 {object} response.Error
 // @Security    BearerAuth
-// @Router      /organizer/events/{eventID}/tickets/{ticketID}/pause [post]
+// @Router      /events/{eventID}/tickets/{ticketID}/pause [post]
 func (r *V1) pauseOrganizerTicket(ctx *gin.Context) {
 	identity, eventID, ticketID, ok := organizerTicketIDs(ctx)
 	if !ok {
@@ -284,7 +284,7 @@ func (r *V1) pauseOrganizerTicket(ctx *gin.Context) {
 // @Failure     404 {object} response.Error
 // @Failure     500 {object} response.Error
 // @Security    BearerAuth
-// @Router      /organizer/events/{eventID}/tickets/{ticketID}/end [post]
+// @Router      /events/{eventID}/tickets/{ticketID}/end [post]
 func (r *V1) endOrganizerTicket(ctx *gin.Context) {
 	identity, eventID, ticketID, ok := organizerTicketIDs(ctx)
 	if !ok {

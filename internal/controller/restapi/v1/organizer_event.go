@@ -24,7 +24,7 @@ import (
 // @Failure     403 {object} response.Error
 // @Failure     500 {object} response.Error
 // @Security    BearerAuth
-// @Router      /organizer/events [post]
+// @Router      /events [post]
 func (r *V1) createEvent(ctx *gin.Context) {
 	identity, exists := middleware.GetIdentity(ctx)
 	if !exists {
@@ -72,7 +72,7 @@ func (r *V1) createEvent(ctx *gin.Context) {
 // @Failure     403 {object} response.Error
 // @Failure     500 {object} response.Error
 // @Security    BearerAuth
-// @Router      /organizer/events [get]
+// @Router      /events/organizer [get]
 func (r *V1) listOrganizerEvents(ctx *gin.Context) {
 	identity, exists := middleware.GetIdentity(ctx)
 	if !exists {
@@ -114,7 +114,7 @@ func (r *V1) listOrganizerEvents(ctx *gin.Context) {
 // @Failure     404 {object} response.Error
 // @Failure     500 {object} response.Error
 // @Security    BearerAuth
-// @Router      /organizer/events/{eventID} [get]
+// @Router      /events/{eventID} [get]
 func (r *V1) getOrganizerEvent(ctx *gin.Context) {
 	identity, exists := middleware.GetIdentity(ctx)
 	if !exists {
@@ -152,7 +152,7 @@ func (r *V1) getOrganizerEvent(ctx *gin.Context) {
 // @Failure     404 {object} response.Error
 // @Failure     500 {object} response.Error
 // @Security    BearerAuth
-// @Router      /organizer/events/{eventID} [patch]
+// @Router      /events/{eventID} [patch]
 func (r *V1) updateOrganizerEvent(ctx *gin.Context) {
 	identity, exists := middleware.GetIdentity(ctx)
 	if !exists {
@@ -202,7 +202,7 @@ func (r *V1) updateOrganizerEvent(ctx *gin.Context) {
 // @Failure     404 {object} response.Error
 // @Failure     500 {object} response.Error
 // @Security    BearerAuth
-// @Router      /organizer/events/{eventID} [delete]
+// @Router      /events/{eventID} [delete]
 func (r *V1) deleteOrganizerEvent(ctx *gin.Context) {
 	identity, exists := middleware.GetIdentity(ctx)
 	if !exists {
@@ -237,7 +237,7 @@ func (r *V1) deleteOrganizerEvent(ctx *gin.Context) {
 // @Failure     404 {object} response.Error
 // @Failure     500 {object} response.Error
 // @Security    BearerAuth
-// @Router      /organizer/events/{eventID}/publish [post]
+// @Router      /events/{eventID}/publish [post]
 func (r *V1) publishOrganizerEvent(ctx *gin.Context) {
 	identity, exists := middleware.GetIdentity(ctx)
 	if !exists {
@@ -273,7 +273,7 @@ func (r *V1) publishOrganizerEvent(ctx *gin.Context) {
 // @Failure     404 {object} response.Error
 // @Failure     500 {object} response.Error
 // @Security    BearerAuth
-// @Router      /organizer/events/{eventID}/unpublish [post]
+// @Router      /events/{eventID}/unpublish [post]
 func (r *V1) unpublishOrganizerEvent(ctx *gin.Context) {
 	identity, exists := middleware.GetIdentity(ctx)
 	if !exists {
@@ -309,7 +309,7 @@ func (r *V1) unpublishOrganizerEvent(ctx *gin.Context) {
 // @Failure     404 {object} response.Error
 // @Failure     500 {object} response.Error
 // @Security    BearerAuth
-// @Router      /organizer/events/{eventID}/cancel [post]
+// @Router      /events/{eventID}/cancel [post]
 func (r *V1) cancelOrganizerEvent(ctx *gin.Context) {
 	identity, exists := middleware.GetIdentity(ctx)
 	if !exists {
@@ -345,7 +345,7 @@ func (r *V1) cancelOrganizerEvent(ctx *gin.Context) {
 // @Failure     404 {object} response.Error
 // @Failure     500 {object} response.Error
 // @Security    BearerAuth
-// @Router      /organizer/events/{eventID}/complete [post]
+// @Router      /events/{eventID}/complete [post]
 func (r *V1) completeOrganizerEvent(ctx *gin.Context) {
 	identity, exists := middleware.GetIdentity(ctx)
 	if !exists {

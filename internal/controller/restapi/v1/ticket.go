@@ -1,10 +1,12 @@
 package v1
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"github.com/rojakkurniawan/concertic-event-service/internal/controller/restapi/middleware"
 	"github.com/rojakkurniawan/concertic-event-service/internal/controller/restapi/v1/request"
 	"github.com/rojakkurniawan/concertic-event-service/internal/controller/restapi/v1/response"
 	"github.com/rojakkurniawan/concertic-event-service/internal/entity"
@@ -37,12 +39,25 @@ func (r *V1) listEventTickets(ctx *gin.Context) {
 		return
 	}
 
-	list, err := r.ticket.ListPublic(ctx.Request.Context(), eventID, entity.TicketListQuery{
+	queryFilter := entity.TicketListQuery{
 		Status: entity.TicketStatus(query.Status),
 		Search: query.Search,
 		Page:   query.Page,
 		Limit:  query.Limit,
-	})
+	}
+	if identity, ok := middleware.GetIdentity(ctx); ok && entity.Role(identity.Role) == entity.RoleOrganizer {
+		list, err := r.ticket.ListOwned(ctx.Request.Context(), identity.UserID, eventID, queryFilter)
+		if err == nil {
+			ctx.JSON(http.StatusOK, response.NewTicketListResponse(list))
+			return
+		}
+		if !errors.Is(err, entity.ErrEventNotFound) {
+			r.handleTicketError(ctx, err, "v1.V1.listEventTickets: r.ticket.ListOwned")
+			return
+		}
+	}
+
+	list, err := r.ticket.ListPublic(ctx.Request.Context(), eventID, queryFilter)
 	if err != nil {
 		r.handleTicketError(ctx, err, "v1.V1.listEventTickets: r.ticket.ListPublic")
 		return
@@ -72,6 +87,18 @@ func (r *V1) getEventTicket(ctx *gin.Context) {
 	ticketID, ok := pathID(ctx, "ticketID", "invalid ticket ID")
 	if !ok {
 		return
+	}
+
+	if identity, ok := middleware.GetIdentity(ctx); ok && entity.Role(identity.Role) == entity.RoleOrganizer {
+		ticket, err := r.ticket.GetOwned(ctx.Request.Context(), identity.UserID, eventID, ticketID)
+		if err == nil {
+			ctx.JSON(http.StatusOK, response.NewTicketResponse(ticket))
+			return
+		}
+		if !errors.Is(err, entity.ErrEventNotFound) {
+			r.handleTicketError(ctx, err, "v1.V1.getEventTicket: r.ticket.GetOwned")
+			return
+		}
 	}
 
 	ticket, err := r.ticket.GetPublic(ctx.Request.Context(), eventID, ticketID)
