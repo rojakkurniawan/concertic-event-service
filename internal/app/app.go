@@ -68,6 +68,7 @@ func initServers(cfg *config.Config, pg *postgres.Postgres, redisClient *redis.R
 		amqpctrl.Queues(),
 		amqpctrl.NewRouter(reservation.New(persistReservationRepo.New(pg))),
 		l,
+		rmqserver.Prefetch(10),
 	)
 	if err != nil {
 		l.Fatal(fmt.Errorf("app.initServers: rmqserver.New: %w", err))
